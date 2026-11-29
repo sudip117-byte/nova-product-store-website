@@ -228,7 +228,7 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly([
             'title', 'slug', 'shortDescription', 'description',
             'price', 'originalPrice', 'discountPercent', 'category',
-            'coverImage', 'galleryImages', 'driveProofImages', 'demoVideoUrl',
+            'coverImage', 'galleryImages', 'driveProofImages', 'demoVideoUrl', 'demoReels',
             'checkoutUrl', 'comboCheckoutUrl', 'originalCredit',
             'ebookPages', 'ebookLanguage', 'buyerReviews',
             'seoTitle', 'seoDescription', 'focusKeywords', 'ogImage', 'features', 'fileFormat',
@@ -336,6 +336,32 @@ service cloud.firestore {
         isAdmin();
       allow update: if false;
       allow delete: if isVerifiedUser() && isValidId(adminUid) && isAdmin();
+    }
+
+    function isValidMediaSettings(data) {
+      return data.keys().hasAll(['cloudName', 'uploadPreset', 'updatedAt']) &&
+      data.keys().hasOnly(['cloudName', 'uploadPreset', 'updatedAt']) &&
+      data.cloudName is string && data.cloudName.size() <= 100 &&
+      data.uploadPreset is string && data.uploadPreset.size() <= 100 &&
+      data.updatedAt is timestamp;
+    }
+
+    // Collection: /settings/{settingId} (Admin-Configured Cloudinary Media Storage)
+    match /settings/{settingId} {
+      allow get: if isVerifiedUser() && isValidId(settingId) && isAdmin();
+      allow list: if isBootstrappedAdmin() && existing().cloudName is string;
+      allow create: if isVerifiedUser() &&
+        isValidId(settingId) &&
+        isValidMediaSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(settingId) &&
+        isValidMediaSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['cloudName', 'uploadPreset', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(settingId) && isAdmin();
     }
   }
 }

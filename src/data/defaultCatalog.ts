@@ -88,6 +88,10 @@ export const DEFAULT_PRODUCTS: DigitalProduct[] = [
     ],
     demoVideoUrl:
       'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+    demoReels: [
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4|Demo video 1|A short preview from this product.',
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4|Demo video 2|A short preview from this product.',
+    ],
     checkoutUrl:
       'https://credibleearning.com/checkout/2000-3d-cartoon-moral-story-ai-reels',
     comboCheckoutUrl:
@@ -151,6 +155,7 @@ export const DEFAULT_PRODUCTS: DigitalProduct[] = [
       '/src/assets/images/ebook_instagram_reels_mastery_cover_1795948002332.jpg',
     ],
     demoVideoUrl: '',
+    demoReels: [],
     checkoutUrl:
       'https://credibleearning.com/checkout/instagram-reels-mastery-ebook',
     comboCheckoutUrl:
@@ -209,6 +214,10 @@ export const DEFAULT_PRODUCTS: DigitalProduct[] = [
     ],
     demoVideoUrl:
       'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+    demoReels: [
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4|Demo video 1|A short preview from this product.',
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4|Demo video 2|A short preview from this product.',
+    ],
     checkoutUrl:
       'https://credibleearning.com/checkout/500-snake-ulti-duniya-ai-reels',
     comboCheckoutUrl:
@@ -333,6 +342,10 @@ export const DEFAULT_PRODUCTS: DigitalProduct[] = [
     ],
     demoVideoUrl:
       'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+    demoReels: [
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4|Demo video 1|A short preview from this product.',
+      'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4|Demo video 2|A short preview from this product.',
+    ],
     checkoutUrl:
       'https://credibleearning.com/checkout/3000-viral-comedy-motivational-reels',
     comboCheckoutUrl:

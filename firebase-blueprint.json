@@ -64,9 +64,13 @@
         },
         "demoVideoUrl": {
           "type": "string",
-          "description": "Demo video preview URL or uploaded video data URL",
+          "description": "Primary demo video preview URL",
           "minLength": 0,
           "maxLength": 750000
+        },
+        "demoReels": {
+          "type": "array",
+          "description": "Bounded array of up to 4 vertical demo reel clip strings (url|title|subtitle)"
         },
         "checkoutUrl": {
           "type": "string",
@@ -463,6 +467,31 @@
         }
       },
       "required": ["role", "createdAt"]
+    },
+    "MediaSettings": {
+      "title": "MediaSettings",
+      "description": "Admin-configured Cloudinary media storage settings.",
+      "type": "object",
+      "properties": {
+        "cloudName": {
+          "type": "string",
+          "description": "Cloudinary Cloud Name (default: zblxdxl8)",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "uploadPreset": {
+          "type": "string",
+          "description": "Cloudinary Unsigned Upload Preset (default: nova_unsigned)",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": ["cloudName", "uploadPreset", "updatedAt"]
     }
   },
   "firestore": {
@@ -493,6 +522,10 @@
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminProfile" },
       "description": "Explicit admin UID registry for role lookup."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/MediaSettings" },
+      "description": "Admin-only Cloudinary media storage settings."
     }
   }
 }

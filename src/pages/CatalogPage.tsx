@@ -2,9 +2,9 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, PlayCircle, BookOpen } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { isEbookCategory } from '../types';
+import { isEbookCategory, parseDemoReelClips } from '../types';
 import { ProductCard } from '../components/ProductCard';
-import { DemoVideoPlayer } from '../components/ProductMedia';
+import { RealProductPreviewsSection } from '../components/ProductMedia';
 import { ProductSuggestionBox } from '../components/ProductSuggestionBox';
 import { SeoHead } from '../components/SeoHead';
 
@@ -107,7 +107,9 @@ export function CatalogPage() {
     });
   }, [publishedProducts, selectedCategory, searchQuery, sortBy]);
 
-  const videoBundles = publishedProducts.filter((p) => p.demoVideoUrl);
+  const videoBundles = publishedProducts.filter(
+    (p) => parseDemoReelClips(p.demoReels, p.demoVideoUrl).length > 0
+  );
 
   return (
     <>
@@ -139,31 +141,30 @@ export function CatalogPage() {
 
         {/* Optional Live Video Preview Showcase when user taps "Preview" */}
         {isVideoPreviewMode && videoBundles.length > 0 && (
-          <div className="mb-10 p-5 sm:p-6 rounded-2xl border-2 border-slate-900 bg-slate-950 text-white space-y-5">
+          <div className="mb-10 space-y-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <PlayCircle className="w-5 h-5 text-rose-500" />
-                <h2 className="font-display text-lg sm:text-xl font-bold">
+                <PlayCircle className="w-5 h-5 text-rose-600" />
+                <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900">
                   Watch Sample 1080p/4K Reels Previews
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setSearchParams({})}
-                className="text-xs font-bold text-emerald-400 hover:underline"
+                className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
               >
                 Show Standard Grid
               </button>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {videoBundles.slice(0, 2).map((vb) => (
-                <div key={vb.id} className="space-y-2">
-                  <DemoVideoPlayer
-                    videoUrl={vb.demoVideoUrl}
+                <div key={vb.id} className="space-y-2.5">
+                  <RealProductPreviewsSection
+                    clips={parseDemoReelClips(vb.demoReels, vb.demoVideoUrl)}
                     posterUrl={vb.coverImage}
-                    title={vb.title}
                   />
-                  <p className="text-xs font-bold text-slate-200 truncate">
+                  <p className="text-xs font-extrabold text-slate-800 truncate px-1">
                     {vb.title} — ₹{vb.price} (-{vb.discountPercent}% OFF)
                   </p>
                 </div>

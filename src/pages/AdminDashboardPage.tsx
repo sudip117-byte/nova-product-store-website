@@ -12,11 +12,8 @@ import {
   LogOut,
   ShieldCheck,
   FolderPlus,
-  FileCode,
   MessageSquare,
   Star,
-  Copy,
-  Download,
   Zap,
   FolderCheck,
   Sparkles,
@@ -27,6 +24,11 @@ import { useStore, ProductInput, CategoryInput } from '../context/StoreContext';
 import {
   DigitalProduct,
   HomeStoreSeoConfig,
+  CloudinaryConfig,
+  DemoReelClip,
+  createDefaultDemoReelSlots,
+  serializeDemoReelClips,
+  parseDemoReelClips,
   slugifyText,
   formatINRShort,
   isEbookCategory,
@@ -38,7 +40,10 @@ import {
   DEFAULT_DRIVE_PROOF_SCREENSHOTS,
   DEFAULT_EBOOK_SAMPLE_PAGES,
 } from '../data/defaultCatalog';
-import { ProductImage, DemoVideoPlayer } from '../components/ProductMedia';
+import {
+  ProductImage,
+  RealProductPreviewsSection,
+} from '../components/ProductMedia';
 import { SeoHead } from '../components/SeoHead';
 
 const PRIMARY_ADMIN_CATEGORIES = [
@@ -60,6 +65,7 @@ const EMPTY_PRODUCT_FORM: ProductInput = {
   galleryImages: [],
   driveProofImages: DEFAULT_DRIVE_PROOF_SCREENSHOTS.slice(0, 2),
   demoVideoUrl: '',
+  demoReels: [],
   checkoutUrl: 'https://credibleearning.com/checkout/',
   comboCheckoutUrl: '',
   originalCredit: '',
@@ -102,6 +108,8 @@ export function AdminDashboardPage() {
     productStatsMap,
     homeSeo,
     saveHomeSeo,
+    cloudinaryConfig,
+    saveCloudinaryConfig,
     signInWithGoogle,
     signOutUser,
     saveProduct,
@@ -123,6 +131,9 @@ export function AdminDashboardPage() {
   // Product Editor State
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [form, setForm] = useState<ProductInput>(EMPTY_PRODUCT_FORM);
+  const [demoReelSlots, setDemoReelSlots] = useState<DemoReelClip[]>(() =>
+    createDefaultDemoReelSlots()
+  );
   const [featuresText, setFeaturesText] = useState<string>(
     EMPTY_PRODUCT_FORM.features.join('\n')
   );
@@ -134,7 +145,10 @@ export function AdminDashboardPage() {
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [uploadingDriveProof, setUploadingDriveProof] = useState(false);
-  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadingReelClipIndex, setUploadingReelClipIndex] = useState<number | null>(
+    null
+  );
+  const [mediaUploadError, setMediaUploadError] = useState<string>('');
   const [savingProduct, setSavingProduct] = useState(false);
   const [feedbackBanner, setFeedbackBanner] = useState<string>('');
   const [authError, setAuthError] = useState<string>('');
@@ -143,9 +157,17 @@ export function AdminDashboardPage() {
   // Home Store SEO Form State
   const [homeSeoForm, setHomeSeoForm] = useState<HomeStoreSeoConfig>(homeSeo);
 
+  // Cloudinary Media Storage Form State
+  const [cloudinaryForm, setCloudinaryForm] =
+    useState<CloudinaryConfig>(cloudinaryConfig);
+
   useEffect(() => {
     setHomeSeoForm(homeSeo);
   }, [homeSeo]);
+
+  useEffect(() => {
+    setCloudinaryForm(cloudinaryConfig);
+  }, [cloudinaryConfig]);
 
   // Category Form State
   const [catForm, setCatForm] = useState<CategoryInput>({
@@ -156,10 +178,6 @@ export function AdminDashboardPage() {
     published: true,
   });
   const [editingCatId, setEditingCatId] = useState<string | undefined>(undefined);
-
-  // SEO Sitemap & Robots Copy State
-  const [copiedSitemap, setCopiedSitemap] = useState(false);
-  const [copiedRobots, setCopiedRobots] = useState(false);
 
   const availableCategories = useMemo(() => {
     const list = [...PRIMARY_ADMIN_CATEGORIES];
@@ -200,7 +218,9 @@ export function AdminDashboardPage() {
       rating: randomRating,
       reviewCount: randomReviewCount,
       buyerReviews: freshReviews,
+      demoReels: [],
     });
+    setDemoReelSlots(createDefaultDemoReelSlots());
     setFeaturesText(EMPTY_PRODUCT_FORM.features.join('\n'));
     setBuyerReviewsText(freshReviews.join('\n'));
     setActiveTab('editor');
@@ -214,6 +234,8 @@ export function AdminDashboardPage() {
       prod.buyerReviews && prod.buyerReviews.length > 0
         ? prod.buyerReviews
         : generateRealisticIndianReviews(prodIsEbook);
+    const parsedClips = parseDemoReelClips(prod.demoReels, prod.demoVideoUrl);
+    setDemoReelSlots(createDefaultDemoReelSlots(parsedClips));
     setForm({
       title: prod.title,
       slug: prod.slug,
@@ -231,7 +253,8 @@ export function AdminDashboardPage() {
           : prodIsEbook
           ? DEFAULT_EBOOK_SAMPLE_PAGES
           : DEFAULT_DRIVE_PROOF_SCREENSHOTS.slice(0, 2),
-      demoVideoUrl: prod.demoVideoUrl || '',
+      demoVideoUrl: '',
+      demoReels: prod.demoReels || serializeDemoReelClips(parsedClips),
       checkoutUrl: prod.checkoutUrl,
       comboCheckoutUrl: prod.comboCheckoutUrl || '',
       originalCredit: prod.originalCredit || '',
@@ -350,9 +373,11 @@ export function AdminDashboardPage() {
   };
 
   const handleCoverFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
     if (!file) return;
     setUploadingCover(true);
+    setMediaUploadError('');
     try {
       const uploadedUrl = await uploadMediaFile(file, 'covers');
       setForm((prev) => ({
@@ -367,36 +392,60 @@ export function AdminDashboardPage() {
                 6
               ),
       }));
-      showToast('Cover image uploaded and optimized for Android & desktop.');
-    } catch {
-      showToast('Failed to process image file. Please try another image.');
+      showToast(
+        uploadedUrl.startsWith('https://res.cloudinary.com')
+          ? 'Cover image uploaded directly to Cloudinary!'
+          : 'Cover image compressed (850px JPEG, <160 KB) and ready to save!'
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Failed to upload cover image file. Please select a valid PNG/JPG/WEBP image or paste a direct Image URL.';
+      setMediaUploadError(msg);
+      showToast(msg);
     } finally {
       setUploadingCover(false);
+      inputEl.value = '';
     }
   };
 
   const handleGalleryFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
     if (!file) return;
     setUploadingGallery(true);
+    setMediaUploadError('');
     try {
       const uploadedUrl = await uploadMediaFile(file, 'gallery');
       setForm((prev) => ({
         ...prev,
         galleryImages: [...prev.galleryImages, uploadedUrl].slice(0, 6),
       }));
-      showToast('Product gallery image added.');
-    } catch {
-      showToast('Could not upload gallery image.');
+      showToast(
+        uploadedUrl.startsWith('https://res.cloudinary.com')
+          ? 'Gallery screenshot uploaded directly to Cloudinary!'
+          : 'Gallery image compressed (<160 KB) and added.'
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Could not upload gallery image. Please select a valid PNG/JPG/WEBP image or paste a direct Image URL.';
+      setMediaUploadError(msg);
+      showToast(msg);
     } finally {
       setUploadingGallery(false);
+      inputEl.value = '';
     }
   };
 
   const handleDriveProofFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
     if (!file) return;
     setUploadingDriveProof(true);
+    setMediaUploadError('');
     try {
       const uploadedUrl = await uploadMediaFile(file, 'drive_proofs');
       setForm((prev) => ({
@@ -404,32 +453,72 @@ export function AdminDashboardPage() {
         driveProofImages: [...prev.driveProofImages, uploadedUrl].slice(0, 6),
       }));
       showToast(
-        formIsEbook
-          ? 'eBook sample page preview uploaded!'
-          : 'Google Drive Delivery Proof screenshot uploaded!'
+        uploadedUrl.startsWith('https://res.cloudinary.com')
+          ? 'Preview screenshot uploaded directly to Cloudinary!'
+          : formIsEbook
+          ? 'eBook sample page compressed (<160 KB) and uploaded!'
+          : 'Google Drive proof screenshot compressed (<160 KB) and uploaded!'
       );
-    } catch {
-      showToast('Could not upload preview screenshot.');
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Could not upload preview screenshot. Please select a valid PNG/JPG/WEBP image or paste a direct Image URL.';
+      setMediaUploadError(msg);
+      showToast(msg);
     } finally {
       setUploadingDriveProof(false);
+      inputEl.value = '';
     }
   };
 
-  const handleVideoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const updateDemoReelSlot = (
+    index: number,
+    field: keyof DemoReelClip,
+    value: string
+  ) => {
+    setDemoReelSlots((prev) =>
+      prev.map((clip, i) => (i === index ? { ...clip, [field]: value } : clip))
+    );
+  };
+
+  const handleReelClipFileUpload = async (
+    index: number,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
     if (!file) return;
-    setUploadingVideo(true);
+    setUploadingReelClipIndex(index);
+    setMediaUploadError('');
     try {
       const uploadedUrl = await uploadMediaFile(file, 'videos');
-      setForm((prev) => ({
-        ...prev,
-        demoVideoUrl: uploadedUrl,
-      }));
-      showToast('Demo video loaded for preview.');
-    } catch {
-      showToast('Could not load video file.');
+      setDemoReelSlots((prev) =>
+        prev.map((clip, i) =>
+          i === index
+            ? {
+                ...clip,
+                url: uploadedUrl,
+                title: clip.title.trim() || `Demo video ${index + 1}`,
+                subtitle:
+                  clip.subtitle.trim() || 'A short preview from this product.',
+              }
+            : clip
+        )
+      );
+      showToast(
+        `Clip ${index + 1} MP4 uploaded directly to Cloudinary and linked!`
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : `Failed to upload Clip ${index + 1} video to Cloudinary. Verify Cloud Name (${cloudinaryConfig.cloudName || 'zblxdxl8'}) & Unsigned Preset (${cloudinaryConfig.uploadPreset || 'nova_unsigned'}) or paste a direct MP4 URL.`;
+      setMediaUploadError(msg);
+      showToast(msg);
     } finally {
-      setUploadingVideo(false);
+      setUploadingReelClipIndex(null);
+      inputEl.value = '';
     }
   };
 
@@ -449,9 +538,25 @@ export function AdminDashboardPage() {
         .filter((line) => line.length > 0)
         .slice(0, 6);
 
+      const serializedDemoReels = serializeDemoReelClips(demoReelSlots);
+      const autoSlug = slugifyText(form.slug || form.title);
+      const autoSeoTitle =
+        form.seoTitle.trim() || `${form.title} (₹${form.price}) | NOVA PRODUCTS`;
+      const autoSeoDesc =
+        form.seoDescription.trim() ||
+        form.shortDescription.trim() ||
+        form.description.slice(0, 180).trim();
+      const autoOgImage = form.ogImage.trim() || form.coverImage.trim();
+
       await saveProduct(
         {
           ...form,
+          slug: autoSlug,
+          seoTitle: autoSeoTitle,
+          seoDescription: autoSeoDesc,
+          ogImage: autoOgImage,
+          demoVideoUrl: '',
+          demoReels: serializedDemoReels,
           features: parsedFeatures,
           buyerReviews:
             parsedReviews.length > 0
@@ -620,68 +725,6 @@ export function AdminDashboardPage() {
     typeof window !== 'undefined'
       ? window.location.origin
       : 'https://ais-pre-efl6ueyluods7cyvj2xan6-999734628244.asia-east1.run.app';
-
-  // Dynamic XML Sitemap string generated live from current published products
-  const dynamicSitemapXml = useMemo(() => {
-    const staticPaths = ['/', '/catalog', '/faq', '/about', '/contact', '/setup-guide'];
-    const productPaths = products
-      .filter((p) => p.published)
-      .map((p) => `/product/${p.slug}`);
-
-    const urlEntries = [...staticPaths, ...productPaths]
-      .map(
-        (path) => `  <url>
-    <loc>${origin}${path}</loc>
-    <changefreq>${path.startsWith('/product/') ? 'weekly' : 'daily'}</changefreq>
-    <priority>${path === '/' ? '1.0' : path.startsWith('/product/') ? '0.9' : '0.7'}</priority>
-  </url>`
-      )
-      .join('\n');
-
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlEntries}\n</urlset>`;
-  }, [products, origin]);
-
-  const dynamicRobotsTxt = useMemo(() => {
-    return `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${origin}/sitemap.xml`;
-  }, [origin]);
-
-  // Live Schema.org JSON-LD Preview for the current product in the editor
-  const liveProductJsonLdPreview = useMemo(() => {
-    return JSON.stringify(
-      {
-        '@context': 'https://schema.org',
-        '@type': formIsEbook ? 'Book' : 'Product',
-        name: form.title || 'Product Title',
-        description: form.seoDescription || form.shortDescription || 'Product description',
-        image: [form.ogImage || form.coverImage || `${origin}/cover.jpg`],
-        brand: { '@type': 'Brand', name: 'NOVA PRODUCTS' },
-        aggregateRating: {
-          '@type': 'AggregateRating',
-          ratingValue: Number(form.rating || 4.9).toFixed(1),
-          reviewCount: String(form.reviewCount || 128),
-        },
-        offers: {
-          '@type': 'Offer',
-          url: `${origin}/product/${form.slug || 'product-slug'}`,
-          priceCurrency: 'INR',
-          price: Number(form.price || 99).toFixed(2),
-          availability: 'https://schema.org/InStock',
-        },
-      },
-      null,
-      2
-    );
-  }, [form, formIsEbook, origin]);
-
-  const handleDownloadFile = (content: string, filename: string, mime: string) => {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
   // 1. If not logged in as Admin, show Secure Google Admin Login Screen (Restricted strictly to sudipnewbuzz2511@gmail.com)
   if (!isAdmin) {
@@ -981,7 +1024,7 @@ export function AdminDashboardPage() {
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
             }`}
           >
-            Store SEO Manager & Sitemap
+            Share Preview & Media Settings
           </button>
           <button
             type="button"
@@ -1494,45 +1537,78 @@ export function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Section 2: Cover Image, Sample eBook Pages / Google Drive Proof Screenshots & Demo Video */}
+              {/* Section 2: Cover Image, Sample eBook Pages / Google Drive Proof Screenshots & Preview Video URL */}
               <div className="border border-slate-200 rounded-2xl p-6 bg-white space-y-6">
                 <h2 className="font-display text-lg font-extrabold text-slate-900">
                   2. Cover Image,{' '}
                   {formIsEbook
                     ? 'Inside The eBook — Sample Pages Preview'
                     : 'Google Drive Proof Screenshots'}{' '}
-                  & Demo Video
+                  & Preview Video
                 </h2>
 
-                {/* Cover Image */}
-                <div className="space-y-3">
-                  <label
-                    htmlFor="prod-cover-url"
-                    className="block text-xs font-bold text-slate-800"
+                {mediaUploadError && (
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-800 flex items-center justify-between gap-3"
                   >
-                    {formIsEbook
-                      ? 'Vertical / A4 eBook Cover Image (Upload from Android Gallery or Paste URL) *'
-                      : 'Cover Image (Upload from Android Gallery or Paste URL) *'}
-                  </label>
+                    <span>⚠️ {mediaUploadError}</span>
+                    <button
+                      type="button"
+                      onClick={() => setMediaUploadError('')}
+                      className="text-red-700 hover:text-red-950 underline shrink-0"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                )}
+
+                {/* Cover Image (Direct Cloudinary Upload or 850px/0.72 Canvas Fallback) */}
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="prod-cover-url"
+                      className="block text-xs font-bold text-slate-800"
+                    >
+                      {formIsEbook
+                        ? 'Vertical / A4 eBook Cover Image (Upload PNG/JPG/WEBP or Paste Direct Image URL) *'
+                        : 'Cover Image (Upload PNG/JPG/WEBP or Paste Direct Image URL) *'}
+                    </label>
+                    <span className="text-[11px] font-semibold text-emerald-700">
+                      {cloudinaryConfig.cloudName
+                        ? `Cloudinary Direct (${cloudinaryConfig.cloudName}) + 850px Fallback`
+                        : 'Auto-compressed to 850px JPEG (<160 KB)'}
+                    </span>
+                  </div>
                   <div className="flex flex-col sm:flex-row gap-3">
                     <input
                       id="prod-cover-url"
                       type="text"
                       value={form.coverImage}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, coverImage: e.target.value }))
-                      }
-                      placeholder="Paste cover image URL or upload..."
+                      onChange={(e) => {
+                        setMediaUploadError('');
+                        setForm((prev) => ({
+                          ...prev,
+                          coverImage: e.target.value,
+                          ogImage: prev.ogImage || e.target.value,
+                        }));
+                      }}
+                      placeholder="Paste direct cover image URL (https://...) or upload photo..."
                       className="flex-1 min-h-[44px] px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl"
                     />
-                    <label className="min-h-[44px] px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-100 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0">
+                    <label
+                      className={`min-h-[44px] px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-100 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 ${
+                        uploadingCover ? 'opacity-70 pointer-events-none' : ''
+                      }`}
+                    >
                       <Upload className="w-4 h-4" />
                       <span>
-                        {uploadingCover ? 'Optimizing...' : 'Upload Cover Photo'}
+                        {uploadingCover ? 'Uploading...' : 'Upload Cover Photo'}
                       </span>
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/png,image/jpeg,image/webp,image/*"
+                        disabled={uploadingCover}
                         onChange={handleCoverFileUpload}
                         className="hidden"
                       />
@@ -1540,16 +1616,27 @@ export function AdminDashboardPage() {
                   </div>
 
                   {form.coverImage && (
-                    <div
-                      className={`${
-                        formIsEbook ? 'w-32 aspect-3/4' : 'w-44 aspect-4/3'
-                      } rounded-xl overflow-hidden border border-slate-200 bg-slate-100`}
-                    >
-                      <ProductImage
-                        src={form.coverImage}
-                        alt={form.title || 'Cover Preview'}
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`${
+                          formIsEbook ? 'w-32 aspect-3/4' : 'w-44 aspect-4/3'
+                        } rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0`}
+                      >
+                        <ProductImage
+                          src={form.coverImage}
+                          alt={form.title || 'Cover Preview'}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({ ...prev, coverImage: '' }))
+                        }
+                        className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100"
+                      >
+                        Clear Cover
+                      </button>
                     </div>
                   )}
                 </div>
@@ -1571,8 +1658,8 @@ export function AdminDashboardPage() {
                       onChange={(e) => setNewDriveProofUrl(e.target.value)}
                       placeholder={
                         formIsEbook
-                          ? 'Paste sample eBook inside page image URL...'
-                          : 'Paste Google Drive folder screenshot URL...'
+                          ? 'Paste sample eBook inside page direct image URL...'
+                          : 'Paste Google Drive folder screenshot direct image URL...'
                       }
                       className="flex-1 min-h-[42px] px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
                     />
@@ -1593,7 +1680,11 @@ export function AdminDashboardPage() {
                     >
                       Add Image URL
                     </button>
-                    <label className="min-h-[42px] px-4 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-bold hover:bg-emerald-100 inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                    <label
+                      className={`min-h-[42px] px-4 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-bold hover:bg-emerald-100 inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                        uploadingDriveProof ? 'opacity-70 pointer-events-none' : ''
+                      }`}
+                    >
                       <Upload className="w-3.5 h-3.5" />
                       <span>
                         {uploadingDriveProof
@@ -1604,7 +1695,8 @@ export function AdminDashboardPage() {
                       </span>
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/png,image/jpeg,image/webp,image/*"
+                        disabled={uploadingDriveProof}
                         onChange={handleDriveProofFileUpload}
                         className="hidden"
                       />
@@ -1646,14 +1738,14 @@ export function AdminDashboardPage() {
                 {/* Additional Product Gallery Images */}
                 <div className="space-y-3 pt-4 border-t border-slate-100">
                   <label className="block text-xs font-bold text-slate-800">
-                    Additional Gallery Images (Up to 6)
+                    Additional Gallery Images (Up to 6 — Upload Photo or Paste Direct Image URL)
                   </label>
                   <div className="flex flex-col sm:flex-row gap-2.5">
                     <input
                       type="text"
                       value={newGalleryUrl}
                       onChange={(e) => setNewGalleryUrl(e.target.value)}
-                      placeholder="Paste additional gallery image URL..."
+                      placeholder="Paste additional gallery direct image URL..."
                       className="flex-1 min-h-[42px] px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
                     />
                     <button
@@ -1671,60 +1763,190 @@ export function AdminDashboardPage() {
                       }}
                       className="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
                     >
-                      Add URL
+                      Add Image URL
                     </button>
-                    <label className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold hover:bg-slate-100 inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                    <label
+                      className={`min-h-[42px] px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold hover:bg-slate-100 inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                        uploadingGallery ? 'opacity-70 pointer-events-none' : ''
+                      }`}
+                    >
                       <Upload className="w-3.5 h-3.5" />
-                      <span>{uploadingGallery ? 'Adding...' : 'Upload Gallery Photo'}</span>
+                      <span>
+                        {uploadingGallery ? 'Uploading...' : 'Upload Gallery Photo'}
+                      </span>
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/png,image/jpeg,image/webp,image/*"
+                        disabled={uploadingGallery}
                         onChange={handleGalleryFileUpload}
                         className="hidden"
                       />
                     </label>
                   </div>
+
+                  {form.galleryImages.length > 0 && (
+                    <div className="flex flex-wrap gap-3 pt-2">
+                      {form.galleryImages.map((img, idx) => (
+                        <div
+                          key={idx}
+                          className="relative w-24 h-16 rounded-xl overflow-hidden border border-slate-200 group"
+                        >
+                          <ProductImage
+                            src={img}
+                            alt={`Gallery ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setForm((prev) => ({
+                                ...prev,
+                                galleryImages: prev.galleryImages.filter(
+                                  (_, i) => i !== idx
+                                ),
+                              }))
+                            }
+                            className="absolute inset-0 bg-slate-900/75 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                {/* Demo Video URL or File Upload */}
-                <div className="space-y-3 pt-4 border-t border-slate-100">
-                  <label
-                    htmlFor="prod-video-url"
-                    className="block text-xs font-bold text-slate-800"
-                  >
-                    Demo Video Preview (Optional — Paste MP4 / YouTube / Vimeo URL or Upload Video)
-                  </label>
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <input
-                      id="prod-video-url"
-                      type="text"
-                      value={form.demoVideoUrl}
-                      onChange={(e) =>
-                        setForm((prev) => ({ ...prev, demoVideoUrl: e.target.value }))
-                      }
-                      placeholder="https://... (.mp4, YouTube, or Vimeo URL)"
-                      className="flex-1 min-h-[44px] px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl"
-                    />
-                    <label className="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold hover:bg-slate-200 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0">
-                      <Upload className="w-4 h-4" />
-                      <span>
-                        {uploadingVideo ? 'Loading Video...' : 'Upload Video File'}
-                      </span>
-                      <input
-                        type="file"
-                        accept="video/*"
-                        onChange={handleVideoFileUpload}
-                        className="hidden"
-                      />
-                    </label>
+                {/* DEMO PREVIEW REELS (UP TO 2 VERTICAL CLIPS: 01 & 02) — Direct Cloudinary MP4 Gallery Upload + Editable Title & Subtitle */}
+                <div className="space-y-4 pt-5 border-t border-slate-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-800 text-[11px] font-extrabold tracking-wide uppercase mb-1">
+                        <span>REAL PRODUCT PREVIEWS · 2 VERTICAL 9:16 CLIPS</span>
+                      </div>
+                      <h3 className="text-sm font-extrabold text-slate-900">
+                        Demo Preview Reels (Up to 2 Clips)
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Upload up to 2 vertical (9:16) MP4 clips (01 and 02) directly from your phone gallery to Cloudinary (or paste direct MP4 links) to display side-by-side in the dark-navy “See the reels before you buy” showcase on the Product Detail page.
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-mono-tabular font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg self-start sm:self-auto shrink-0">
+                      Cloudinary: {cloudinaryConfig.cloudName || 'zblxdxl8'} /{' '}
+                      {cloudinaryConfig.uploadPreset || 'nova_unsigned'}
+                    </span>
                   </div>
 
-                  {form.demoVideoUrl && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {demoReelSlots.slice(0, 2).map((clip, idx) => {
+                      const isUploadingThisClip = uploadingReelClipIndex === idx;
+                      const badgeNum = String(idx + 1).padStart(2, '0');
+                      return (
+                        <div
+                          key={idx}
+                          className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="w-6 h-6 rounded-full bg-[#FACC15] text-slate-950 font-mono-tabular text-xs font-extrabold flex items-center justify-center">
+                                {badgeNum}
+                              </span>
+                              <span className="text-xs font-extrabold text-slate-900">
+                                Clip {idx + 1}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              {clip.url && (
+                                <button
+                                  type="button"
+                                  onClick={() => updateDemoReelSlot(idx, 'url', '')}
+                                  className="text-[11px] font-bold text-rose-600 hover:underline"
+                                >
+                                  Clear
+                                </button>
+                              )}
+                              <label
+                                className={`min-h-[34px] px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-extrabold hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                                  isUploadingThisClip
+                                    ? 'opacity-70 pointer-events-none'
+                                    : ''
+                                }`}
+                              >
+                                <Upload className="w-3.5 h-3.5 text-[#FACC15]" />
+                                <span>
+                                  {isUploadingThisClip
+                                    ? 'Uploading...'
+                                    : 'Upload MP4 from Gallery'}
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="video/mp4,video/webm,video/quicktime,video/*"
+                                  disabled={isUploadingThisClip}
+                                  onChange={(e) => handleReelClipFileUpload(idx, e)}
+                                  className="hidden"
+                                />
+                              </label>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              Clip {idx + 1} Video URL (Cloudinary / Direct MP4 Link)
+                            </label>
+                            <input
+                              type="url"
+                              value={clip.url}
+                              onChange={(e) =>
+                                updateDemoReelSlot(idx, 'url', e.target.value)
+                              }
+                              placeholder="https://res.cloudinary.com/.../video/upload/.../clip.mp4"
+                              className="w-full min-h-[38px] px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl font-mono-tabular"
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-2">
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                Title (Default: Demo video {idx + 1})
+                              </label>
+                              <input
+                                type="text"
+                                maxLength={80}
+                                value={clip.title}
+                                onChange={(e) =>
+                                  updateDemoReelSlot(idx, 'title', e.target.value)
+                                }
+                                placeholder={`Demo video ${idx + 1}`}
+                                className="w-full min-h-[36px] px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl font-bold text-slate-900"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                Subtitle
+                              </label>
+                              <input
+                                type="text"
+                                maxLength={140}
+                                value={clip.subtitle}
+                                onChange={(e) =>
+                                  updateDemoReelSlot(idx, 'subtitle', e.target.value)
+                                }
+                                placeholder="A short preview from this product."
+                                className="w-full min-h-[36px] px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl text-slate-600"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Live Preview of REAL PRODUCT PREVIEWS Section inside Admin Editor */}
+                  {demoReelSlots.some((c) => c.url.trim().length > 0) && (
                     <div className="pt-2">
-                      <DemoVideoPlayer
-                        videoUrl={form.demoVideoUrl}
+                      <RealProductPreviewsSection
+                        clips={demoReelSlots.filter((c) => c.url.trim().length > 0)}
                         posterUrl={form.coverImage}
-                        title={form.title || 'Bundle Demo'}
                       />
                     </div>
                   )}
@@ -2075,40 +2297,51 @@ export function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* 7. Dedicated Product SEO Manager */}
+              {/* 7. Simplified Beginner-Friendly Google & WhatsApp Share Preview Card (3 Easy Fields) */}
               <div className="border border-slate-200 rounded-2xl p-6 bg-white space-y-4">
-                <h2 className="font-display text-lg font-extrabold text-slate-900">
-                  7. Product SEO Manager & Schema.org JSON-LD
-                </h2>
-
-                <div>
-                  <label
-                    htmlFor="prod-slug"
-                    className="block text-xs font-bold text-slate-800 mb-1.5"
-                  >
-                    Custom SEO URL Slug *
-                  </label>
-                  <input
-                    id="prod-slug"
-                    type="text"
-                    required
-                    value={form.slug}
-                    onChange={(e) =>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 mb-0.5">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Auto-SEO & Schema Active</span>
+                    </div>
+                    <h2 className="font-display text-lg font-extrabold text-slate-900">
+                      7. Google & WhatsApp Share Preview
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextTitle = form.title.trim()
+                        ? `${form.title.trim()} (₹${form.price}) | NOVA PRODUCTS`
+                        : 'Premium Digital Product | NOVA PRODUCTS';
+                      const nextDesc =
+                        form.shortDescription.trim() ||
+                        form.description.slice(0, 180).trim() ||
+                        'Instant Google Drive / PDF access after UPI checkout.';
+                      const nextBanner = form.coverImage.trim();
                       setForm((prev) => ({
                         ...prev,
-                        slug: slugifyText(e.target.value),
-                      }))
-                    }
-                    className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono-tabular bg-slate-50 border border-slate-200 rounded-xl"
-                  />
+                        seoTitle: nextTitle.slice(0, 120),
+                        seoDescription: nextDesc.slice(0, 320),
+                        ogImage: nextBanner || prev.ogImage,
+                      }));
+                      showToast('Auto-filled Share Title, Description & Banner from Product!');
+                    }}
+                    className="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold hover:bg-emerald-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Auto-Fill from Product</span>
+                  </button>
                 </div>
 
+                {/* Field 1: Page Title */}
                 <div>
                   <label
                     htmlFor="prod-seo-title"
                     className="block text-xs font-bold text-slate-800 mb-1.5"
                   >
-                    SEO Meta Title (max 120 chars)
+                    1. Page Title
                   </label>
                   <input
                     id="prod-seo-title"
@@ -2118,17 +2351,40 @@ export function AdminDashboardPage() {
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, seoTitle: e.target.value }))
                     }
+                    placeholder={
+                      form.title
+                        ? `${form.title} (₹${form.price}) | NOVA PRODUCTS`
+                        : 'Product Title (₹99) | NOVA PRODUCTS'
+                    }
                     className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl"
                   />
                 </div>
 
+                {/* Field 2: Short Share Description */}
                 <div>
-                  <label
-                    htmlFor="prod-seo-desc"
-                    className="block text-xs font-bold text-slate-800 mb-1.5"
-                  >
-                    SEO Meta Description (max 320 chars)
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label
+                      htmlFor="prod-seo-desc"
+                      className="block text-xs font-bold text-slate-800"
+                    >
+                      2. Short Share Description
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          seoDescription: (
+                            prev.shortDescription.trim() ||
+                            prev.description.slice(0, 180).trim()
+                          ).slice(0, 320),
+                        }))
+                      }
+                      className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                    >
+                      Copy Short Summary
+                    </button>
+                  </div>
                   <textarea
                     id="prod-seo-desc"
                     rows={2}
@@ -2140,41 +2396,80 @@ export function AdminDashboardPage() {
                         seoDescription: e.target.value,
                       }))
                     }
+                    placeholder="Shown when you share this product link on WhatsApp, Instagram, or Google Search..."
                     className="w-full p-3 text-sm bg-slate-50 border border-slate-200 rounded-xl"
                   />
                 </div>
 
+                {/* Field 3: Social Share Banner Image */}
                 <div>
-                  <label
-                    htmlFor="prod-keywords"
-                    className="block text-xs font-bold text-slate-800 mb-1.5"
-                  >
-                    Focus Keywords (Comma-separated)
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label
+                      htmlFor="prod-og-image"
+                      className="block text-xs font-bold text-slate-800"
+                    >
+                      3. Social Share Banner Image (Auto-uses Cover Image by default)
+                    </label>
+                    {form.coverImage && form.ogImage !== form.coverImage && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            ogImage: prev.coverImage,
+                          }))
+                        }
+                        className="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                      >
+                        Use Product Cover
+                      </button>
+                    )}
+                  </div>
                   <input
-                    id="prod-keywords"
+                    id="prod-og-image"
                     type="text"
-                    maxLength={300}
-                    value={form.focusKeywords}
+                    value={form.ogImage || form.coverImage}
                     onChange={(e) =>
                       setForm((prev) => ({
                         ...prev,
-                        focusKeywords: e.target.value,
+                        ogImage: e.target.value,
                       }))
                     }
-                    placeholder="3D cartoon moral reels bundle, Hinglish creator ebook PDF"
+                    placeholder="Automatically uses your product cover image..."
                     className="w-full min-h-[42px] px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
                   />
                 </div>
 
-                {/* Live Schema.org JSON-LD Preview */}
-                <div>
-                  <p className="text-[11px] font-bold text-slate-600 mb-1">
-                    Auto-Injected Schema.org {formIsEbook ? 'Book' : 'Product'} + AggregateRating + Offer (INR) JSON-LD:
+                {/* Live WhatsApp & Google Share Card Visual Preview */}
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2">
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    Live WhatsApp & Google Preview
                   </p>
-                  <pre className="p-3 rounded-xl bg-slate-950 text-emerald-400 text-[10px] font-mono-tabular overflow-x-auto max-h-40">
-                    {liveProductJsonLdPreview}
-                  </pre>
+                  <div className="flex items-center gap-3 bg-white p-2.5 rounded-xl border border-slate-200">
+                    <div className="w-16 h-14 rounded-lg overflow-hidden bg-slate-900 shrink-0 border border-slate-200">
+                      <ProductImage
+                        src={form.ogImage || form.coverImage}
+                        alt={form.title || 'Share Banner'}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] text-emerald-700 font-mono-tabular truncate">
+                        {origin}/product/{form.slug || slugifyText(form.title || 'bundle')}
+                      </p>
+                      <p className="text-xs font-extrabold text-slate-900 truncate">
+                        {form.seoTitle ||
+                          (form.title
+                            ? `${form.title} (₹${form.price}) | NOVA PRODUCTS`
+                            : 'Product Title | NOVA PRODUCTS')}
+                      </p>
+                      <p className="text-[11px] text-slate-500 line-clamp-1">
+                        {form.seoDescription ||
+                          form.shortDescription ||
+                          'Instant Google Drive / PDF delivery after checkout.'}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -2384,33 +2679,60 @@ export function AdminDashboardPage() {
           </div>
         )}
 
-        {/* TAB 4: DEDICATED HOME STORE SEO MANAGER + DYNAMIC SITEMAP.XML & ROBOTS.TXT */}
+        {/* TAB 4: BEGINNER-FRIENDLY GOOGLE & WHATSAPP SHARE PREVIEW + CLOUDINARY MEDIA STORAGE */}
         {activeTab === 'seo' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            {/* Left 6 Columns: Home Store SEO & WhatsApp Support Config */}
+            {/* Left 6 Columns: 3-Field Google & WhatsApp Share Preview Card */}
             <div className="lg:col-span-6">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   saveHomeSeo(homeSeoForm);
-                  showToast('Home Store SEO & WhatsApp number saved!');
+                  showToast('Google & WhatsApp Share Preview settings saved!');
                 }}
                 className="border border-slate-200 rounded-2xl p-6 bg-white space-y-4"
               >
-                <div className="flex items-center gap-2 text-xs font-bold text-rose-600">
-                  <Sparkles className="w-4 h-4" />
-                  <span>Home Storefront SEO & WhatsApp Manager</span>
-                </div>
-                <h2 className="font-display text-xl font-extrabold text-slate-900">
-                  Homepage Meta Tags & Social Card
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-rose-600">
+                      <Sparkles className="w-4 h-4" />
+                      <span>Beginner-Friendly Store Share Card</span>
+                    </div>
+                    <h2 className="font-display text-xl font-extrabold text-slate-900">
+                      Google & WhatsApp Share Preview
+                    </h2>
+                  </div>
 
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const defaultCover =
+                        products[0]?.coverImage ||
+                        '/src/assets/images/bundle_3d_cartoon_moral_reels_1795945993671.jpg';
+                      setHomeSeoForm((prev) => ({
+                        ...prev,
+                        metaTitle:
+                          'NOVA PRODUCTS — Premium Digital Products, eBooks & Viral AI Reels Vault',
+                        metaDescription:
+                          'India’s #1 digital products, creator eBooks, and AI Reels bundle store. Instant Google Drive & PDF download starting at ₹49.',
+                        ogImage: prev.ogImage || defaultCover,
+                      }));
+                      showToast('Auto-filled Store Title, Description & Banner!');
+                    }}
+                    className="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold hover:bg-emerald-100 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Auto-Fill from Store</span>
+                  </button>
+                </div>
+
+                {/* 1. Store / Page Title */}
                 <div>
                   <label
                     htmlFor="home-seo-title"
                     className="block text-xs font-bold text-slate-800 mb-1.5"
                   >
-                    Home Store Meta Title *
+                    1. Store / Page Title *
                   </label>
                   <input
                     id="home-seo-title"
@@ -2427,12 +2749,13 @@ export function AdminDashboardPage() {
                   />
                 </div>
 
+                {/* 2. Short Share Description */}
                 <div>
                   <label
                     htmlFor="home-seo-desc"
                     className="block text-xs font-bold text-slate-800 mb-1.5"
                   >
-                    Home Store Meta Description *
+                    2. Short Share Description *
                   </label>
                   <textarea
                     id="home-seo-desc"
@@ -2449,170 +2772,210 @@ export function AdminDashboardPage() {
                   />
                 </div>
 
+                {/* 3. Social Share Banner Image */}
                 <div>
-                  <label
-                    htmlFor="home-seo-keywords"
-                    className="block text-xs font-bold text-slate-800 mb-1.5"
-                  >
-                    Store Focus Keywords (Comma-separated)
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label
+                      htmlFor="home-seo-og"
+                      className="block text-xs font-bold text-slate-800"
+                    >
+                      3. Social Share Banner Image (Auto-uses Store Cover by default)
+                    </label>
+                    {products[0]?.coverImage && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHomeSeoForm((prev) => ({
+                            ...prev,
+                            ogImage: products[0].coverImage,
+                          }))
+                        }
+                        className="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                      >
+                        Use Featured Cover
+                      </button>
+                    )}
+                  </div>
                   <input
-                    id="home-seo-keywords"
+                    id="home-seo-og"
                     type="text"
-                    value={homeSeoForm.focusKeywords}
+                    value={homeSeoForm.ogImage}
                     onChange={(e) =>
                       setHomeSeoForm((prev) => ({
                         ...prev,
-                        focusKeywords: e.target.value,
+                        ogImage: e.target.value,
                       }))
                     }
                     className="w-full min-h-[42px] px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label
-                      htmlFor="home-seo-og"
-                      className="block text-xs font-bold text-slate-800 mb-1.5"
-                    >
-                      OpenGraph Share Image URL
-                    </label>
-                    <input
-                      id="home-seo-og"
-                      type="text"
-                      value={homeSeoForm.ogImage}
-                      onChange={(e) =>
-                        setHomeSeoForm((prev) => ({
-                          ...prev,
-                          ogImage: e.target.value,
-                        }))
-                      }
-                      className="w-full min-h-[42px] px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
-                    />
+                {/* Live Visual Preview of Store Share Card */}
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2">
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    Live WhatsApp & Google Preview
+                  </p>
+                  <div className="flex items-center gap-3 bg-white p-3 rounded-xl border border-slate-200">
+                    <div className="w-16 h-14 rounded-lg overflow-hidden bg-slate-900 shrink-0 border border-slate-200">
+                      <ProductImage
+                        src={
+                          homeSeoForm.ogImage ||
+                          products[0]?.coverImage ||
+                          '/src/assets/images/bundle_3d_cartoon_moral_reels_1795945993671.jpg'
+                        }
+                        alt="NOVA PRODUCTS Share Banner"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] text-emerald-700 font-mono-tabular truncate">
+                        {origin}
+                      </p>
+                      <p className="text-xs font-extrabold text-slate-900 truncate">
+                        {homeSeoForm.metaTitle}
+                      </p>
+                      <p className="text-[11px] text-slate-500 line-clamp-2">
+                        {homeSeoForm.metaDescription}
+                      </p>
+                    </div>
                   </div>
+                </div>
 
-                  <div>
-                    <label
-                      htmlFor="home-whatsapp"
-                      className="block text-xs font-bold text-slate-800 mb-1.5"
-                    >
-                      Floating WhatsApp Support Number
-                    </label>
-                    <input
-                      id="home-whatsapp"
-                      type="text"
-                      value={homeSeoForm.whatsappNumber}
-                      onChange={(e) =>
-                        setHomeSeoForm((prev) => ({
-                          ...prev,
-                          whatsappNumber: e.target.value,
-                        }))
-                      }
-                      placeholder="919876543210"
-                      className="w-full min-h-[42px] px-3 py-2 text-xs font-mono-tabular bg-slate-50 border border-slate-200 rounded-xl"
-                    />
-                  </div>
+                {/* Floating WhatsApp Support Number */}
+                <div className="pt-2 border-t border-slate-100">
+                  <label
+                    htmlFor="home-whatsapp"
+                    className="block text-xs font-bold text-slate-800 mb-1.5"
+                  >
+                    Floating WhatsApp Support Number (with country code, e.g. 919876543210)
+                  </label>
+                  <input
+                    id="home-whatsapp"
+                    type="text"
+                    value={homeSeoForm.whatsappNumber}
+                    onChange={(e) =>
+                      setHomeSeoForm((prev) => ({
+                        ...prev,
+                        whatsappNumber: e.target.value,
+                      }))
+                    }
+                    placeholder="919876543210"
+                    className="w-full min-h-[42px] px-3.5 py-2 text-xs font-mono-tabular bg-slate-50 border border-slate-200 rounded-xl"
+                  />
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold hover:bg-rose-700"
+                  className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold hover:bg-rose-700 transition-colors cursor-pointer"
                 >
-                  Save Home Store SEO Settings
+                  Save Share Preview & WhatsApp Settings
                 </button>
               </form>
             </div>
 
-            {/* Right 6 Columns: Live Dynamic Sitemap.xml & Robots.txt Generator */}
+            {/* Right 6 Columns: Cloudinary Media Storage Configuration Card */}
             <div className="lg:col-span-6 space-y-6">
-              <div className="border border-slate-200 rounded-2xl p-6 bg-white space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  await saveCloudinaryConfig(cloudinaryForm);
+                  showToast(
+                    `Cloudinary Media Storage saved (Cloud Name: ${
+                      cloudinaryForm.cloudName || 'empty -> local 850px image fallback'
+                    }, Preset: ${cloudinaryForm.uploadPreset || 'nova_unsigned'})!`
+                  );
+                }}
+                className="border-2 border-slate-900 rounded-2xl p-6 bg-white space-y-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-700">
+                    <Upload className="w-4 h-4" />
+                    <span>Direct Gallery Image & MP4 Video Hosting</span>
+                  </div>
+                  <span className="text-[11px] font-mono-tabular font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-md">
+                    Firestore + localStorage Synced
+                  </span>
+                </div>
+
+                <div>
+                  <h2 className="font-display text-xl font-extrabold text-slate-900">
+                    Cloudinary Media Storage
+                  </h2>
+                  <p className="text-xs text-slate-600 mt-1">
+                    Used for direct unsigned gallery uploads of Product Cover Images, Screenshots, and up to 2 Vertical MP4 Demo Reels (01 & 02). If Cloud Name is left empty, images automatically fall back to HTML5 Canvas compression (850px, 0.72 JPEG quality, &lt;160KB).
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <div className="flex items-center gap-2 text-xs font-bold text-emerald-700">
-                      <FileCode className="w-4 h-4" />
-                      <span>Dynamic XML Sitemap (/sitemap.xml)</span>
-                    </div>
-                    <h3 className="font-display text-lg font-extrabold text-slate-900">
-                      Live Sitemap Generator
-                    </h3>
+                    <label
+                      htmlFor="cloudinary-cloud-name"
+                      className="block text-xs font-bold text-slate-800 mb-1.5"
+                    >
+                      Cloud Name (default: zblxdxl8)
+                    </label>
+                    <input
+                      id="cloudinary-cloud-name"
+                      type="text"
+                      value={cloudinaryForm.cloudName}
+                      onChange={(e) =>
+                        setCloudinaryForm((prev) => ({
+                          ...prev,
+                          cloudName: e.target.value.trim(),
+                        }))
+                      }
+                      placeholder="zblxdxl8"
+                      className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono-tabular bg-slate-50 border border-slate-200 rounded-xl"
+                    />
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await navigator.clipboard.writeText(dynamicSitemapXml);
-                        setCopiedSitemap(true);
-                        setTimeout(() => setCopiedSitemap(false), 2500);
-                      }}
-                      className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1"
+                  <div>
+                    <label
+                      htmlFor="cloudinary-upload-preset"
+                      className="block text-xs font-bold text-slate-800 mb-1.5"
                     >
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>{copiedSitemap ? 'Copied' : 'Copy XML'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleDownloadFile(
-                          dynamicSitemapXml,
-                          'sitemap.xml',
-                          'application/xml'
-                        )
+                      Unsigned Upload Preset (default: nova_unsigned)
+                    </label>
+                    <input
+                      id="cloudinary-upload-preset"
+                      type="text"
+                      value={cloudinaryForm.uploadPreset}
+                      onChange={(e) =>
+                        setCloudinaryForm((prev) => ({
+                          ...prev,
+                          uploadPreset: e.target.value.trim(),
+                        }))
                       }
-                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 inline-flex items-center gap-1"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>sitemap.xml</span>
-                    </button>
+                      placeholder="nova_unsigned"
+                      className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono-tabular bg-slate-50 border border-slate-200 rounded-xl"
+                    />
                   </div>
                 </div>
 
-                <pre className="p-3.5 rounded-xl bg-slate-950 text-emerald-400 text-[11px] font-mono-tabular overflow-x-auto max-h-52">
-                  {dynamicSitemapXml}
-                </pre>
-              </div>
-
-              <div className="border border-slate-200 rounded-2xl p-6 bg-white space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <h3 className="font-display text-base font-extrabold text-slate-900">
-                      Live robots.txt Configuration
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Allows search crawlers on all storefront bundles while protecting /admin.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await navigator.clipboard.writeText(dynamicRobotsTxt);
-                        setCopiedRobots(true);
-                        setTimeout(() => setCopiedRobots(false), 2500);
-                      }}
-                      className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>{copiedRobots ? 'Copied' : 'Copy'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleDownloadFile(dynamicRobotsTxt, 'robots.txt', 'text/plain')
-                      }
-                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 inline-flex items-center gap-1"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>robots.txt</span>
-                    </button>
-                  </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    className="flex-1 min-h-[46px] px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    Save Cloudinary Media Settings
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const defaults = {
+                        cloudName: 'zblxdxl8',
+                        uploadPreset: 'nova_unsigned',
+                      };
+                      setCloudinaryForm(defaults);
+                      await saveCloudinaryConfig(defaults);
+                      showToast('Reset Cloudinary settings to default (zblxdxl8 / nova_unsigned).');
+                    }}
+                    className="min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Restore Defaults
+                  </button>
                 </div>
-
-                <pre className="p-3.5 rounded-xl bg-slate-950 text-slate-200 text-xs font-mono-tabular overflow-x-auto">
-                  {dynamicRobotsTxt}
-                </pre>
-              </div>
+              </form>
             </div>
           </div>
         )}

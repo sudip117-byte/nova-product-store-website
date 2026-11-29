@@ -17,11 +17,9 @@ import {
   serverTimestamp,
   getDocs,
 } from 'firebase/firestore';
-import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import {
   auth,
   db,
-  storage,
   googleProvider,
   isAllowedAdminEmail,
   handleFirestoreError,
@@ -36,6 +34,8 @@ import {
   ProductStats,
   CartItem,
   HomeStoreSeoConfig,
+  CloudinaryConfig,
+  DEFAULT_CLOUDINARY_CONFIG,
   BLUEPRINT_CONSTRAINTS,
   slugifyText,
   isEbookCategory,
@@ -62,6 +62,7 @@ export interface ProductInput {
   galleryImages: string[];
   driveProofImages: string[];
   demoVideoUrl: string;
+  demoReels?: string[];
   checkoutUrl: string;
   comboCheckoutUrl: string;
   originalCredit: string;
@@ -120,6 +121,8 @@ interface StoreContextValue {
   productStatsMap: Record<string, number>;
   homeSeo: HomeStoreSeoConfig;
   saveHomeSeo: (next: HomeStoreSeoConfig) => void;
+  cloudinaryConfig: CloudinaryConfig;
+  saveCloudinaryConfig: (next: CloudinaryConfig) => Promise<void>;
   cartItems: CartItem[];
   cartCount: number;
   cartTotal: number;
@@ -177,6 +180,7 @@ const LOCAL_ANALYTICS_CACHE_KEY = 'nova_analytics_events_v1';
 const LOCAL_PRODUCT_STATS_CACHE_KEY = 'nova_product_stats_v1';
 const LOCAL_CART_CACHE_KEY = 'nova_cart_inr_v3';
 const LOCAL_HOME_SEO_KEY = 'nova_home_seo_inr_v3';
+const LOCAL_CLOUDINARY_CONFIG_KEY = 'nova_cloudinary_config_v1';
 
 const DEFAULT_SAMPLE_REQUESTS: ProductRequest[] = [
   {
@@ -226,48 +230,163 @@ function loadHomeSeo(): HomeStoreSeoConfig {
   }
 }
 
+function loadCloudinaryConfig(): CloudinaryConfig {
+  try {
+    const raw = localStorage.getItem(LOCAL_CLOUDINARY_CONFIG_KEY);
+    if (!raw) return DEFAULT_CLOUDINARY_CONFIG;
+    const parsed = JSON.parse(raw);
+    return {
+      cloudName:
+        typeof parsed?.cloudName === 'string'
+          ? parsed.cloudName.trim()
+          : DEFAULT_CLOUDINARY_CONFIG.cloudName,
+      uploadPreset:
+        typeof parsed?.uploadPreset === 'string' && parsed.uploadPreset.trim()
+          ? parsed.uploadPreset.trim()
+          : DEFAULT_CLOUDINARY_CONFIG.uploadPreset,
+    };
+  } catch {
+    return DEFAULT_CLOUDINARY_CONFIG;
+  }
+}
+
 /**
- * Compresses an uploaded image file on Android/desktop using HTML5 Canvas
- * so it stays well within Firestore 1MB document limits and loads rapidly on mobile networks.
+ * Compresses an uploaded image file (PNG/JPG/WEBP) on Android/desktop using HTML5 Canvas
+ * to a max width of 850px and JPEG quality of 0.72 so the resulting base64 string stays under 160 KB
+ * (well within Firestore's 1MB document limit).
  */
 async function compressImageFileToDataUrl(
   file: File,
-  maxWidth = 1280,
-  quality = 0.82
+  maxWidth = 850,
+  quality = 0.72
 ): Promise<string> {
+  const isImageMime = file.type.startsWith('image/');
+  const isImageExt = /\.(jpe?g|png|webp|gif|bmp)$/i.test(file.name || '');
+  if (!isImageMime && !isImageExt) {
+    throw new Error(
+      'Invalid file format. Please upload a PNG, JPG, or WEBP image file.'
+    );
+  }
+
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const timeoutId = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        reject(
+          new Error(
+            'Image compression timed out. Please try a smaller image or paste a direct Image URL.'
+          )
+        );
+      }
+    }, 10000);
+
+    const finishResolve = (val: string) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timeoutId);
+        resolve(val);
+      }
+    };
+
+    const finishReject = (err: Error) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timeoutId);
+        reject(err);
+      }
+    };
+
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const scale = Math.min(1, maxWidth / Math.max(img.width, 1));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(String(reader.result));
-          return;
+        try {
+          const renderAt = (targetMaxW: number, targetQ: number): string => {
+            const scale = Math.min(1, targetMaxW / Math.max(img.width, 1));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              throw new Error(
+                'Could not initialize HTML5 Canvas for image compression.'
+              );
+            }
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL('image/jpeg', targetQ);
+          };
+
+          const MAX_BASE64_CHARS = 160 * 1024; // <160 KB budget
+          let compressed = renderAt(maxWidth, quality);
+          if (compressed.length > MAX_BASE64_CHARS) {
+            compressed = renderAt(700, 0.6);
+          }
+          if (compressed.length > MAX_BASE64_CHARS) {
+            compressed = renderAt(580, 0.5);
+          }
+          finishResolve(compressed);
+        } catch (err) {
+          finishReject(
+            err instanceof Error ? err : new Error('Failed to compress image file.')
+          );
         }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const compressed = canvas.toDataURL('image/jpeg', quality);
-        resolve(compressed);
       };
-      img.onerror = () => resolve(String(reader.result));
+      img.onerror = () =>
+        finishReject(
+          new Error(
+            'Could not decode this image file. Please select a valid PNG, JPG, or WEBP photo.'
+          )
+        );
       img.src = String(reader.result);
     };
-    reader.onerror = (err) => reject(err);
+    reader.onerror = () =>
+      finishReject(new Error('Failed to read the selected image file.'));
     reader.readAsDataURL(file);
   });
 }
 
-async function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = (err) => reject(err);
-    reader.readAsDataURL(file);
-  });
+async function uploadFileToCloudinaryUnsigned(
+  file: File,
+  cloudName: string,
+  uploadPreset: string
+): Promise<string> {
+  const cleanCloud = cloudName.trim();
+  const cleanPreset = uploadPreset.trim() || DEFAULT_CLOUDINARY_CONFIG.uploadPreset;
+  if (!cleanCloud) {
+    throw new Error('Cloudinary Cloud Name is empty.');
+  }
+
+  const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(
+    cleanCloud
+  )}/auto/upload`;
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('upload_preset', cleanPreset);
+
+  const controller = new AbortController();
+  const timeoutMs = file.type.startsWith('video/') ? 60000 : 25000;
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      body: formData,
+      signal: controller.signal,
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload?.secure_url) {
+      const apiMsg =
+        payload?.error?.message ||
+        `HTTP ${response.status} from Cloudinary (${cleanCloud}/${cleanPreset})`;
+      throw new Error(apiMsg);
+    }
+    return String(payload.secure_url);
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
@@ -298,6 +417,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   });
   const [homeSeo, setHomeSeo] = useState<HomeStoreSeoConfig>(() => loadHomeSeo());
+  const [cloudinaryConfig, setCloudinaryConfig] = useState<CloudinaryConfig>(() =>
+    loadCloudinaryConfig()
+  );
 
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
     loadCachedList(LOCAL_CART_CACHE_KEY, [])
@@ -329,6 +451,33 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(LOCAL_HOME_SEO_KEY, JSON.stringify(next));
     } catch {
       // Ignore quota
+    }
+  };
+
+  const saveCloudinaryConfig = async (next: CloudinaryConfig) => {
+    const sanitized: CloudinaryConfig = {
+      cloudName: (next.cloudName || '').trim().slice(0, 100),
+      uploadPreset:
+        (next.uploadPreset || '').trim().slice(0, 100) ||
+        DEFAULT_CLOUDINARY_CONFIG.uploadPreset,
+    };
+    setCloudinaryConfig(sanitized);
+    try {
+      localStorage.setItem(LOCAL_CLOUDINARY_CONFIG_KEY, JSON.stringify(sanitized));
+    } catch {
+      // Ignore quota
+    }
+
+    if (auth.currentUser && isFirebaseAdmin) {
+      try {
+        await setDoc(doc(db, 'settings', 'cloudinary'), {
+          cloudName: sanitized.cloudName,
+          uploadPreset: sanitized.uploadPreset,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, 'settings/cloudinary');
+      }
     }
   };
 
@@ -418,6 +567,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             galleryImages: item.galleryImages.slice(0, 6),
             driveProofImages: item.driveProofImages.slice(0, 6),
             demoVideoUrl: item.demoVideoUrl,
+            demoReels: (item.demoReels || []).slice(0, 4),
             checkoutUrl: item.checkoutUrl,
             comboCheckoutUrl: item.comboCheckoutUrl || '',
             originalCredit: item.originalCredit || '',
@@ -486,6 +636,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             const rawOriginal = Number(data.originalPrice ?? 299);
             const catName = String(data.category || 'Reels Bundles');
             const isEbook = isEbookCategory(catName);
+            const fallbackDefault = DEFAULT_PRODUCTS.find((p) => p.id === docSnap.id);
             return {
               id: docSnap.id,
               title: String(data.title || ''),
@@ -507,6 +658,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                   ? DEFAULT_EBOOK_SAMPLE_PAGES
                   : DEFAULT_DRIVE_PROOF_SCREENSHOTS,
               demoVideoUrl: String(data.demoVideoUrl || ''),
+              demoReels:
+                Array.isArray(data.demoReels) && data.demoReels.length > 0
+                  ? data.demoReels.map(String).slice(0, 4)
+                  : fallbackDefault?.demoReels || [],
               checkoutUrl: String(
                 data.checkoutUrl || 'https://credibleearning.com/checkout'
               ),
@@ -713,6 +868,40 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       );
     }
 
+    let unsubCloudinarySettings: (() => void) | undefined;
+    if (isFirebaseAdmin) {
+      unsubCloudinarySettings = onSnapshot(
+        doc(db, 'settings', 'cloudinary'),
+        (docSnap) => {
+          if (docSnap.exists()) {
+            const d = docSnap.data();
+            const synced: CloudinaryConfig = {
+              cloudName:
+                typeof d.cloudName === 'string'
+                  ? d.cloudName.trim()
+                  : DEFAULT_CLOUDINARY_CONFIG.cloudName,
+              uploadPreset:
+                typeof d.uploadPreset === 'string' && d.uploadPreset.trim()
+                  ? d.uploadPreset.trim()
+                  : DEFAULT_CLOUDINARY_CONFIG.uploadPreset,
+            };
+            setCloudinaryConfig(synced);
+            try {
+              localStorage.setItem(
+                LOCAL_CLOUDINARY_CONFIG_KEY,
+                JSON.stringify(synced)
+              );
+            } catch {
+              // Ignore
+            }
+          }
+        },
+        () => {
+          // Ignore if settings doc not created yet
+        }
+      );
+    }
+
     return () => {
       unsubProducts();
       unsubCategories();
@@ -720,6 +909,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (unsubProductRequests) unsubProductRequests();
       if (unsubAnalyticsEvents) unsubAnalyticsEvents();
       if (unsubProductStats) unsubProductStats();
+      if (unsubCloudinarySettings) unsubCloudinarySettings();
     };
   }, [authReady, isFirebaseAdmin, seedInitialCatalogToFirestore]);
 
@@ -798,7 +988,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       .filter((img) => img.length > 0 && img.length <= c.coverImageMax)
       .slice(0, c.driveProofImagesMaxCount);
 
-    const demoVideoUrl = (input.demoVideoUrl || '').trim().slice(0, c.demoVideoUrlMax);
+    const demoReels = (input.demoReels || [])
+      .map((item) => String(item || '').trim().slice(0, c.demoReelItemMax))
+      .filter((item) => item.length > 0)
+      .slice(0, c.demoReelsMaxCount);
+
+    const firstReelUrl =
+      demoReels.length > 0 ? demoReels[0].split('|')[0]?.trim() || '' : '';
+    const demoVideoUrl = (input.demoVideoUrl || firstReelUrl || '')
+      .trim()
+      .slice(0, c.demoVideoUrlMax);
 
     let checkoutUrl = (input.checkoutUrl || '').trim().slice(0, c.checkoutUrlMax);
     if (!c.checkoutUrlPattern.test(checkoutUrl)) {
@@ -903,6 +1102,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           ? DEFAULT_EBOOK_SAMPLE_PAGES
           : DEFAULT_DRIVE_PROOF_SCREENSHOTS.slice(0, 2),
       demoVideoUrl,
+      demoReels,
       checkoutUrl,
       comboCheckoutUrl,
       originalCredit,
@@ -1352,46 +1552,38 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const uploadMediaFile = async (
     file: File,
-    folder: 'covers' | 'videos' | 'gallery' | 'drive_proofs'
+    _folder: 'covers' | 'videos' | 'gallery' | 'drive_proofs'
   ): Promise<string> => {
-    if (file.type.startsWith('image/')) {
-      try {
-        if (auth.currentUser) {
-          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-          const fileRef = storageRef(
-            storage,
-            `nova_products/${folder}/${Date.now()}_${safeName}`
-          );
-          await uploadBytes(fileRef, file);
-          return await getDownloadURL(fileRef);
-        }
-      } catch {
-        // Fallback to compressed data URL
+    const cloudName = (cloudinaryConfig.cloudName || '').trim();
+    const uploadPreset =
+      (cloudinaryConfig.uploadPreset || '').trim() ||
+      DEFAULT_CLOUDINARY_CONFIG.uploadPreset;
+
+    const isVideo =
+      file.type.startsWith('video/') ||
+      /\.(mp4|mov|webm|m4v)$/i.test(file.name || '');
+
+    if (isVideo) {
+      if (!cloudName) {
+        throw new Error(
+          'Cloudinary Cloud Name is empty. Please set your Cloud Name (e.g. zblxdxl8) and Unsigned Upload Preset (nova_unsigned) in the Cloudinary Media Storage card, or paste a direct video URL.'
+        );
       }
-      return await compressImageFileToDataUrl(file);
+      return await uploadFileToCloudinaryUnsigned(file, cloudName, uploadPreset);
     }
 
-    if (file.type.startsWith('video/')) {
+    // For images: Upload directly to Cloudinary if Cloud Name is configured;
+    // Fallback to HTML5 Canvas compression (max 850px width, 0.72 JPEG quality, <160KB) if Cloud Name is empty or Cloudinary fails.
+    if (cloudName) {
       try {
-        if (auth.currentUser) {
-          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-          const fileRef = storageRef(
-            storage,
-            `nova_products/${folder}/${Date.now()}_${safeName}`
-          );
-          await uploadBytes(fileRef, file);
-          return await getDownloadURL(fileRef);
-        }
+        return await uploadFileToCloudinaryUnsigned(file, cloudName, uploadPreset);
       } catch {
-        // Fallback
+        // Fallback to local 850px / 0.72 JPEG canvas compression (<160KB) so Firestore saves never fail
+        return await compressImageFileToDataUrl(file, 850, 0.72);
       }
-      if (file.size <= 520 * 1024) {
-        return await readFileAsDataUrl(file);
-      }
-      return URL.createObjectURL(file);
     }
 
-    return await readFileAsDataUrl(file);
+    return await compressImageFileToDataUrl(file, 850, 0.72);
   };
 
   const publishedProducts = products.filter((p) => p.published);
@@ -1411,6 +1603,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         productStatsMap,
         homeSeo,
         saveHomeSeo,
+        cloudinaryConfig,
+        saveCloudinaryConfig,
         cartItems,
         cartCount,
         cartTotal,

@@ -3,8 +3,6 @@ import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
   Check,
-  Play,
-  Image as ImageIcon,
   Share2,
   Edit3,
   Zap,
@@ -27,8 +25,12 @@ import {
   isEbookCategory,
   parseBuyerReview,
   generateRealisticIndianReviews,
+  parseDemoReelClips,
 } from '../types';
-import { ProductImage, DemoVideoPlayer } from '../components/ProductMedia';
+import {
+  ProductImage,
+  RealProductPreviewsSection,
+} from '../components/ProductMedia';
 import { DriveProofCarousel } from '../components/DriveProofCarousel';
 import { ProductCard } from '../components/ProductCard';
 import { SeoHead } from '../components/SeoHead';
@@ -50,7 +52,6 @@ export function ProductDetailPage() {
     return sourceList.find((p) => p.slug === slug || p.id === slug);
   }, [products, publishedProducts, isAdmin, slug]);
 
-  const [activeMediaTab, setActiveMediaTab] = useState<'gallery' | 'video'>('gallery');
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -66,7 +67,6 @@ export function ProductDetailPage() {
     setTimerExtended(false);
     setSelectedBumpIds([]);
     setSelectedImageIndex(0);
-    setActiveMediaTab('gallery');
   }, [slug]);
 
   useEffect(() => {
@@ -152,6 +152,11 @@ export function ProductDetailPage() {
         : generateRealisticIndianReviews(isEbook);
     return rawList.map(parseBuyerReview);
   }, [product.buyerReviews, isEbook]);
+
+  const demoReelClips = useMemo(
+    () => parseDemoReelClips(product.demoReels, product.demoVideoUrl),
+    [product.demoReels, product.demoVideoUrl]
+  );
 
   const toggleOrderBump = (bumpId: string) => {
     setSelectedBumpIds((prev) =>
@@ -316,7 +321,7 @@ export function ProductDetailPage() {
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <Link
               to="/catalog"
-              className="hover:text-rose-600 inline-flex items-center gap-1 font-semibold"
+              className="hover:text-rose-600 inline-flex items-center gap-1 font-semibold transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               All Products
@@ -324,7 +329,7 @@ export function ProductDetailPage() {
             <span aria-hidden="true">/</span>
             <Link
               to={`/catalog?category=${encodeURIComponent(product.category)}`}
-              className="text-slate-800 font-semibold hover:text-rose-600"
+              className="text-slate-800 font-semibold hover:text-rose-600 transition-colors"
             >
               {product.category}
             </Link>
@@ -338,7 +343,7 @@ export function ProductDetailPage() {
             <button
               type="button"
               onClick={handleCopyShareLink}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:border-slate-300 inline-flex items-center gap-1.5"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-slate-300 active:scale-95 transition-all inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5" />
               <span>{copiedLink ? 'Link Copied' : 'Share'}</span>
@@ -346,7 +351,7 @@ export function ProductDetailPage() {
             {isAdmin && (
               <Link
                 to={`/admin?edit=${product.id}`}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 inline-flex items-center gap-1.5"
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 active:scale-95 transition-all inline-flex items-center gap-1.5"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Edit in Admin</span>
@@ -357,54 +362,17 @@ export function ProductDetailPage() {
 
         {/* Main 2-Column Contiguous PDP Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          {/* Left 7 Columns: Cover / eBook Vertical Showcase, Demo Video Preview, Inside eBook / Drive Proof Carousel, Description, Original Creator Credit Box & Verified Indian Buyer Reviews */}
+          {/* Left 7 Columns: Cover / eBook Vertical Showcase, 2-Clip REAL PRODUCT PREVIEWS Section, Inside eBook / Drive Proof Carousel, Description, Original Creator Credit Box & Verified Indian Buyer Reviews */}
           <div className="lg:col-span-7 space-y-6">
-            {/* Media Mode Switcher (Gallery vs Demo Video Preview) */}
-            {product.demoVideoUrl && (
-              <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => setActiveMediaTab('gallery')}
-                  className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
-                    activeMediaTab === 'gallery'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <ImageIcon className="w-3.5 h-3.5" />
-                  <span>
-                    {isEbook ? 'eBook Cover & Sample Pages' : 'Bundle Cover & Gallery'} ({gallery.length})
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveMediaTab('video')}
-                  className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
-                    activeMediaTab === 'video'
-                      ? 'bg-rose-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Watch Live Video Preview</span>
-                </button>
-              </div>
-            )}
-
             {/* Primary Viewport: Floating Vertical/A4 Book Cover OR Floating 4:3 Bundle Cover with Synchronized Dynamic Shadow */}
-            {activeMediaTab === 'video' && product.demoVideoUrl ? (
-              <DemoVideoPlayer
-                videoUrl={product.demoVideoUrl}
-                posterUrl={product.coverImage}
-                title={product.title}
-              />
-            ) : isEbook && selectedImageIndex === 0 ? (
-              <div className="relative aspect-4/3 w-full rounded-2xl overflow-hidden border border-slate-200 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 flex flex-col items-center justify-center p-5 sm:p-7">
+            {isEbook && selectedImageIndex === 0 ? (
+              <div className="relative aspect-4/3 w-full rounded-2xl overflow-hidden border border-slate-200/90 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 flex flex-col items-center justify-center p-5 sm:p-7 shadow-sm">
                 <div className="animate-nova-float relative h-[86%] aspect-3/4 rounded-xl overflow-hidden shadow-2xl border border-white/20 bg-slate-950 z-10">
                   <ProductImage
                     src={currentGalleryImage}
                     alt={product.title}
                     category={product.category}
+                    priority
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -417,26 +385,27 @@ export function ProductDetailPage() {
                   <span className="bg-rose-600 text-white text-xs font-extrabold font-mono-tabular px-3 py-1 rounded-lg shadow-sm">
                     SAVE {product.discountPercent}%
                   </span>
-                  <span className="bg-slate-950/90 text-white text-xs font-bold px-3 py-1 rounded-lg">
+                  <span className="bg-slate-950/95 text-white text-xs font-bold px-3 py-1 rounded-lg border border-white/10">
                     PDF E-BOOK
                   </span>
                 </div>
                 <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 z-20">
-                  <span className="bg-emerald-950/90 text-emerald-300 text-xs font-bold px-3 py-1 rounded-lg">
+                  <span className="bg-emerald-950/95 text-emerald-300 text-xs font-bold px-3 py-1 rounded-lg border border-emerald-500/20">
                     Instant PDF Download
                   </span>
-                  <span className="bg-slate-900/90 text-amber-300 text-xs font-bold px-3 py-1 rounded-lg">
+                  <span className="bg-slate-900/95 text-amber-300 text-xs font-bold px-3 py-1 rounded-lg border border-white/10">
                     {product.ebookPages || '35+ Pages'} · {product.ebookLanguage || 'Hinglish / English'}
                   </span>
                 </div>
               </div>
             ) : (
-              <div className="relative aspect-4/3 w-full rounded-2xl overflow-hidden border border-slate-200 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 flex flex-col items-center justify-center p-3 sm:p-4">
+              <div className="relative aspect-4/3 w-full rounded-2xl overflow-hidden border border-slate-200/90 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 flex flex-col items-center justify-center p-3 sm:p-4 shadow-sm">
                 <div className="animate-nova-float relative w-full h-[92%] rounded-xl overflow-hidden shadow-2xl border border-white/15 bg-slate-950 z-10">
                   <ProductImage
                     src={currentGalleryImage}
                     alt={product.title}
                     category={product.category}
+                    priority
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -449,7 +418,7 @@ export function ProductDetailPage() {
                   <span className="bg-rose-600 text-white text-xs font-extrabold font-mono-tabular px-3 py-1 rounded-lg shadow-sm">
                     SAVE {product.discountPercent}%
                   </span>
-                  <span className="bg-slate-950/85 text-white text-xs font-bold px-3 py-1 rounded-lg">
+                  <span className="bg-slate-950/90 text-white text-xs font-bold px-3 py-1 rounded-lg border border-white/10">
                     {isEbook ? 'PDF E-BOOK' : product.qualityBadge}
                   </span>
                 </div>
@@ -457,14 +426,14 @@ export function ProductDetailPage() {
             )}
 
             {/* Thumbnail Selector Strip */}
-            {gallery.length > 1 && activeMediaTab === 'gallery' && (
+            {gallery.length > 1 && (
               <div className="flex items-center gap-3 overflow-x-auto pb-1">
                 {gallery.map((imgUrl, idx) => (
                   <button
                     key={`${imgUrl}-${idx}`}
                     type="button"
                     onClick={() => setSelectedImageIndex(idx)}
-                    className={`relative w-20 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-all ${
+                    className={`relative w-20 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-all cursor-pointer ${
                       selectedImageIndex === idx
                         ? 'border-rose-600 ring-2 ring-rose-600/20'
                         : 'border-slate-200 opacity-75 hover:opacity-100'
@@ -480,26 +449,12 @@ export function ProductDetailPage() {
               </div>
             )}
 
-            {/* Inline Demo Video Preview Trigger */}
-            {product.demoVideoUrl && activeMediaTab === 'gallery' && (
-              <div className="p-4 rounded-2xl border border-rose-200 bg-rose-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-bold text-rose-900">
-                    Want to see the actual Reels quality before buying?
-                  </p>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    Tap Play Demo Video to preview sample 1080p/4K clips right inside your browser.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveMediaTab('video')}
-                  className="min-h-[42px] px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
-                >
-                  <Play className="w-3.5 h-3.5 fill-white" />
-                  <span>Play Video Preview</span>
-                </button>
-              </div>
+            {/* "REAL PRODUCT PREVIEWS" Dark Midnight-Navy Vertical 9:16 Video Gallery (2 Side-by-Side Demo Clips: 01 & 02) */}
+            {demoReelClips.length > 0 && (
+              <RealProductPreviewsSection
+                clips={demoReelClips}
+                posterUrl={product.coverImage}
+              />
             )}
 
             {/* Verified Google Drive Delivery Proof OR Inside The eBook — Sample Pages Preview Carousel */}
@@ -512,7 +467,7 @@ export function ProductDetailPage() {
             />
 
             {/* Detailed Product Overview */}
-            <div className="border border-slate-200 rounded-2xl p-6 bg-white space-y-4">
+            <div className="border border-slate-200/95 rounded-2xl p-6 bg-white shadow-2xs space-y-4">
               <h2 className="font-display text-xl font-bold text-slate-900">
                 {isEbook
                   ? 'Complete eBook Overview & What You Will Learn'
@@ -539,7 +494,7 @@ export function ProductDetailPage() {
             </div>
 
             {/* 4. VERIFIED BUYER REVIEWS & OVERALL RATING SUMMARY SECTION */}
-            <div className="border border-slate-200 rounded-2xl p-6 bg-white space-y-5">
+            <div className="border border-slate-200/95 rounded-2xl p-6 bg-white shadow-2xs space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                 <div>
                   <div className="flex items-center gap-1.5 text-amber-500 mb-1">
@@ -608,7 +563,7 @@ export function ProductDetailPage() {
 
           {/* Right 5 Columns: Sticky High-Conversion Purchase Module + Order Bump Add-Ons */}
           <div className="lg:col-span-5 lg:sticky lg:top-20">
-            <div className="border-2 border-slate-900 rounded-2xl p-5 sm:p-6 bg-white shadow-sm">
+            <div className="border-2 border-slate-900 rounded-2xl p-5 sm:p-6 bg-white shadow-md">
               {/* Quality / eBook Badges · Rating · Stock Scarcity Line */}
               <div className="flex items-center justify-between flex-wrap gap-2 text-xs mb-3">
                 <div className="flex items-center flex-wrap gap-1.5">
@@ -634,7 +589,7 @@ export function ProductDetailPage() {
                   </span>
                 </div>
                 <span className="font-mono-tabular font-bold text-emerald-700">
-                  Only {product.stockLeft}/{product.stockTotal} Left
+                  ● Only {product.stockLeft}/{product.stockTotal} Left
                 </span>
               </div>
 
@@ -643,7 +598,7 @@ export function ProductDetailPage() {
               </h1>
 
               {/* Overall Star Rating Summary Pill under Title */}
-              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50/90 border border-amber-200/80 px-3 py-1.5 rounded-xl mb-3">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50/90 border border-amber-200/80 px-3 py-1.5 rounded-xl mb-3">
                 <span>★★★★★</span>
                 <span>
                   {product.rating.toFixed(1)}/5 based on {product.reviewCount}+ Verified Buyers
@@ -674,7 +629,7 @@ export function ProductDetailPage() {
               </p>
 
               {/* Dynamic INR Pricing Block */}
-              <div className="p-4 rounded-2xl bg-slate-900 text-white mb-5">
+              <div className="p-4 rounded-2xl bg-slate-900 text-white mb-5 shadow-xs">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">
                     Special Flash Deal Price
@@ -716,10 +671,10 @@ export function ProductDetailPage() {
                       return (
                         <div
                           key={bump.id}
-                          className={`p-3 rounded-xl border transition-all ${
+                          className={`p-3 rounded-xl border transition-colors ${
                             isChecked
                               ? 'border-rose-600 bg-white shadow-2xs'
-                              : 'border-slate-200 bg-white/85 hover:border-rose-300'
+                              : 'border-slate-200 bg-white/95 hover:border-rose-300'
                           }`}
                         >
                           <div className="flex items-start gap-3">
@@ -789,7 +744,7 @@ export function ProductDetailPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => trackCheckoutClick(product, finalTotalPrice)}
-                  className="nova-shimmer-btn w-full min-h-[52px] px-6 py-3.5 rounded-xl bg-rose-600 text-white text-base font-extrabold hover:bg-rose-700 transition-colors flex items-center justify-center gap-2 shadow-md shadow-rose-600/20"
+                  className="nova-shimmer-btn w-full min-h-[52px] px-6 py-3.5 rounded-xl bg-rose-600 text-white text-base font-extrabold hover:bg-rose-700 active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-md shadow-rose-600/20"
                 >
                   <Zap className="w-5 h-5 fill-white" />
                   <span>
@@ -803,7 +758,7 @@ export function ProductDetailPage() {
                 <button
                   type="button"
                   onClick={handleAddBundleAndBumpsToCart}
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-xs font-bold hover:bg-slate-100 transition-colors flex items-center justify-center gap-2"
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-xs font-bold hover:bg-slate-100 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <ShoppingCart className="w-4 h-4 text-rose-600" />
                   <span>Add to Cart ({formatINRShort(finalTotalPrice)})</span>
@@ -919,9 +874,9 @@ export function ProductDetailPage() {
         </a>
       </div>
 
-      {/* Floating Glassmorphism Pill Sticky Bottom Buy Bar with Periodic 4-Second Shimmer Sweep */}
+      {/* Sleek Sticky Bottom Buy Bar (Zero mobile backdrop-blur lag, crisp luxury border & periodic 4s shimmer sweep) */}
       <div className="fixed bottom-3 left-3 right-3 z-40 pointer-events-none">
-        <div className="pointer-events-auto max-w-4xl mx-auto bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-full px-4 sm:px-6 py-2.5 shadow-2xl flex items-center justify-between gap-3">
+        <div className="pointer-events-auto max-w-4xl mx-auto bg-white/98 border-2 border-slate-900/90 rounded-full px-4 sm:px-6 py-2.5 shadow-2xl flex items-center justify-between gap-3">
           <div className="pl-1 min-w-0">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 truncate">
               <span>
@@ -934,7 +889,7 @@ export function ProductDetailPage() {
               )}
             </div>
             <div className="flex items-baseline gap-2 font-mono-tabular">
-              <span className="text-lg sm:text-xl font-extrabold text-slate-900">
+              <span className="text-lg sm:text-xl font-extrabold text-slate-950">
                 {formatINRShort(finalTotalPrice)}
               </span>
               {finalOriginalPrice > finalTotalPrice && (

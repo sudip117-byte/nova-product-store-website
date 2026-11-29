@@ -1,3 +1,19 @@
+export interface DemoReelClip {
+  url: string;
+  title: string;
+  subtitle: string;
+}
+
+export interface CloudinaryConfig {
+  cloudName: string;
+  uploadPreset: string;
+}
+
+export const DEFAULT_CLOUDINARY_CONFIG: CloudinaryConfig = {
+  cloudName: 'zblxdxl8',
+  uploadPreset: 'nova_unsigned',
+};
+
 export interface DigitalProduct {
   id: string;
   title: string;
@@ -12,6 +28,7 @@ export interface DigitalProduct {
   galleryImages: string[];
   driveProofImages: string[];
   demoVideoUrl: string;
+  demoReels?: string[];
   checkoutUrl: string;
   comboCheckoutUrl: string;
   originalCredit: string;
@@ -131,6 +148,8 @@ export const BLUEPRINT_CONSTRAINTS = {
     galleryImagesMaxCount: 6,
     driveProofImagesMaxCount: 6,
     demoVideoUrlMax: 750000,
+    demoReelsMaxCount: 4,
+    demoReelItemMax: 1500,
     checkoutUrlMin: 8,
     checkoutUrlMax: 1000,
     checkoutUrlPattern: /^https?:\/\/.+/,
@@ -269,3 +288,73 @@ export function parseBuyerReview(raw: string): ParsedBuyerReview {
     locationOrTag: 'Verified Purchase',
   };
 }
+
+export function createDefaultDemoReelSlots(
+  initialClips?: DemoReelClip[]
+): DemoReelClip[] {
+  return [0, 1].map((idx) => {
+    const existing = initialClips?.[idx];
+    return {
+      url: existing?.url ? existing.url.trim() : '',
+      title: existing?.title?.trim() || `Demo video ${idx + 1}`,
+      subtitle:
+        existing?.subtitle?.trim() || 'A short preview from this product.',
+    };
+  });
+}
+
+export function serializeDemoReelClips(clips: DemoReelClip[]): string[] {
+  return (clips || [])
+    .slice(0, 2)
+    .map((clip, idx) => {
+      const url = (clip.url || '').trim().replace(/\|/g, '%7C');
+      if (!url) return '';
+      const title = (clip.title || `Demo video ${idx + 1}`)
+        .trim()
+        .replace(/\|/g, ' ')
+        .slice(0, 120);
+      const subtitle = (
+        clip.subtitle || 'A short preview from this product.'
+      )
+        .trim()
+        .replace(/\|/g, ' ')
+        .slice(0, 220);
+      return `${url}|${title}|${subtitle}`.slice(
+        0,
+        BLUEPRINT_CONSTRAINTS.product.demoReelItemMax
+      );
+    })
+    .filter((line) => line.length > 0);
+}
+
+export function parseDemoReelClips(
+  rawReels?: string[],
+  fallbackSingleUrl?: string
+): DemoReelClip[] {
+  const parsed: DemoReelClip[] = [];
+  if (Array.isArray(rawReels) && rawReels.length > 0) {
+    rawReels.slice(0, 2).forEach((entry, idx) => {
+      const parts = String(entry || '').split('|');
+      const url = (parts[0] || '').trim();
+      if (url) {
+        parsed.push({
+          url,
+          title: (parts[1] || '').trim() || `Demo video ${idx + 1}`,
+          subtitle:
+            (parts[2] || '').trim() || 'A short preview from this product.',
+        });
+      }
+    });
+  }
+
+  if (parsed.length === 0 && fallbackSingleUrl && fallbackSingleUrl.trim()) {
+    parsed.push({
+      url: fallbackSingleUrl.trim(),
+      title: 'Demo video 1',
+      subtitle: 'A short preview from this product.',
+    });
+  }
+
+  return parsed.slice(0, 2);
+}
+
