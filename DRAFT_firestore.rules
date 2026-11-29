@@ -1,0 +1,341 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Reusable Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // O(1) zero-lookup admin check safe for list queries (restricted to authorized owner emails)
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == "sudipnewbuzz2511@gmail.com" ||
+        request.auth.token.email == "msdsudip7@gmail.com" ||
+        request.auth.token.email == "sudipnew507@gmail.com" ||
+        request.auth.token.email == "sudipnewbuz2511@gmail.com"
+      );
+    }
+
+    // Full admin check for single-document operations
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Split Product Validation Blueprint to stay well within Firestore Rules AST depth limit
+    function isValidProductCore(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+      data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 140 && data.slug.matches('^[a-z0-9\\-]+$') &&
+      data.shortDescription is string && data.shortDescription.size() >= 5 && data.shortDescription.size() <= 300 &&
+      data.description is string && data.description.size() >= 10 && data.description.size() <= 5000 &&
+      (data.price is int || data.price is float) && data.price >= 0 && data.price <= 1000000 &&
+      (data.originalPrice is int || data.originalPrice is float) && data.originalPrice >= 0 && data.originalPrice <= 1000000 &&
+      (data.discountPercent is int || data.discountPercent is float) && data.discountPercent >= 0 && data.discountPercent <= 99 &&
+      data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+      data.coverImage is string && data.coverImage.size() >= 1 && data.coverImage.size() <= 750000 &&
+      data.galleryImages is list && data.galleryImages.size() <= 6 &&
+      (data.galleryImages.size() == 0 || (data.galleryImages[0] is string && data.galleryImages[0].size() <= 750000)) &&
+      data.driveProofImages is list && data.driveProofImages.size() <= 6 &&
+      (data.driveProofImages.size() == 0 || (data.driveProofImages[0] is string && data.driveProofImages[0].size() <= 750000)) &&
+      data.demoVideoUrl is string && data.demoVideoUrl.size() <= 750000 &&
+      data.checkoutUrl is string && data.checkoutUrl.size() >= 8 && data.checkoutUrl.size() <= 1000 && data.checkoutUrl.matches('^https?://.+') &&
+      data.comboCheckoutUrl is string && data.comboCheckoutUrl.size() <= 1000 &&
+      (data.comboCheckoutUrl.size() == 0 || data.comboCheckoutUrl.matches('^https?://.+'));
+    }
+
+    function isValidProductMeta(data) {
+      return data.originalCredit is string && data.originalCredit.size() <= 140 &&
+      data.ebookPages is string && data.ebookPages.size() <= 40 &&
+      data.ebookLanguage is string && data.ebookLanguage.size() <= 60 &&
+      data.buyerReviews is list && data.buyerReviews.size() <= 6 &&
+      (data.buyerReviews.size() == 0 || (data.buyerReviews[0] is string && data.buyerReviews[0].size() <= 400)) &&
+      data.seoTitle is string && data.seoTitle.size() >= 2 && data.seoTitle.size() <= 120 &&
+      data.seoDescription is string && data.seoDescription.size() >= 5 && data.seoDescription.size() <= 320 &&
+      data.focusKeywords is string && data.focusKeywords.size() <= 300 &&
+      data.ogImage is string && data.ogImage.size() <= 750000 &&
+      data.features is list && data.features.size() <= 10 &&
+      (data.features.size() == 0 || (data.features[0] is string && data.features[0].size() <= 200)) &&
+      data.fileFormat is string && data.fileFormat.size() >= 1 && data.fileFormat.size() <= 120 &&
+      data.qualityBadge is string && data.qualityBadge.size() >= 1 && data.qualityBadge.size() <= 40 &&
+      (data.stockLeft is int || data.stockLeft is float) && data.stockLeft >= 0 && data.stockLeft <= 100000 &&
+      (data.stockTotal is int || data.stockTotal is float) && data.stockTotal >= 1 && data.stockTotal <= 100000 &&
+      (data.rating is int || data.rating is float) && data.rating >= 1 && data.rating <= 5 &&
+      (data.reviewCount is int || data.reviewCount is float) && data.reviewCount >= 0 && data.reviewCount <= 1000000 &&
+      data.isOrderBump is bool &&
+      (data.orderBumpPrice is int || data.orderBumpPrice is float) && data.orderBumpPrice >= 0 && data.orderBumpPrice <= 1000000 &&
+      data.isRecommended is bool &&
+      data.featured is bool &&
+      data.published is bool &&
+      data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+      data.authorId == request.auth.uid &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+        'title', 'slug', 'shortDescription', 'description',
+        'price', 'originalPrice', 'discountPercent', 'category',
+        'coverImage', 'galleryImages', 'driveProofImages', 'demoVideoUrl',
+        'checkoutUrl', 'comboCheckoutUrl', 'originalCredit',
+        'ebookPages', 'ebookLanguage', 'buyerReviews',
+        'seoTitle', 'seoDescription', 'focusKeywords', 'ogImage', 'features', 'fileFormat',
+        'qualityBadge', 'stockLeft', 'stockTotal', 'rating', 'reviewCount',
+        'isOrderBump', 'orderBumpPrice', 'isRecommended',
+        'featured', 'published', 'authorId', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title', 'slug', 'shortDescription', 'description',
+        'price', 'originalPrice', 'discountPercent', 'category',
+        'coverImage', 'galleryImages', 'driveProofImages', 'demoVideoUrl',
+        'checkoutUrl', 'comboCheckoutUrl', 'originalCredit',
+        'ebookPages', 'ebookLanguage', 'buyerReviews',
+        'seoTitle', 'seoDescription', 'focusKeywords', 'ogImage', 'features', 'fileFormat',
+        'qualityBadge', 'stockLeft', 'stockTotal', 'rating', 'reviewCount',
+        'isOrderBump', 'orderBumpPrice', 'isRecommended',
+        'featured', 'published', 'authorId', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidProductCore(data) &&
+      isValidProductMeta(data);
+    }
+
+    // Category Validation Blueprint
+    function isValidCategory(data) {
+      return data.keys().hasAll([
+        'name', 'slug', 'description', 'order', 'published', 'authorId', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name', 'slug', 'description', 'order', 'published', 'authorId', 'createdAt', 'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+      data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 60 && data.slug.matches('^[a-z0-9\\-]+$') &&
+      data.description is string && data.description.size() >= 2 && data.description.size() <= 240 &&
+      (data.order is int || data.order is float) && data.order >= 0 && data.order <= 1000 &&
+      data.published is bool &&
+      data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+      data.authorId == request.auth.uid &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Inquiry Validation Blueprint (Contact Page Submissions)
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'createdAt']) &&
+      data.keys().hasOnly(['name', 'email', 'subject', 'message', 'createdAt']) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 150 && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+      data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 160 &&
+      data.message is string && data.message.size() >= 5 && data.message.size() <= 2000 &&
+      data.createdAt is timestamp;
+    }
+
+    // Product Request Validation Blueprint (Storefront Suggestion Box - Clean 3-Field Form)
+    function isValidProductRequest(data) {
+      return data.keys().hasAll([
+        'productType', 'requestedTitle', 'contactInfo', 'status', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'productType', 'requestedTitle', 'contactInfo', 'status', 'createdAt'
+      ]) &&
+      data.productType is string && data.productType.size() >= 2 && data.productType.size() <= 60 &&
+      data.requestedTitle is string && data.requestedTitle.size() >= 2 && data.requestedTitle.size() <= 200 &&
+      data.contactInfo is string && data.contactInfo.size() >= 3 && data.contactInfo.size() <= 150 &&
+      data.status is string && data.status.size() >= 2 && data.status.size() <= 20 &&
+      (data.status == 'pending' || data.status == 'added' || data.status == 'ignored') &&
+      data.createdAt is timestamp;
+    }
+
+    // Analytics Event Validation Blueprint (Store Views, Product Views, Buy Now Checkout Clicks)
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll([
+        'eventType', 'productId', 'productTitle', 'estimatedValue', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'eventType', 'productId', 'productTitle', 'estimatedValue', 'createdAt'
+      ]) &&
+      data.eventType is string && data.eventType.size() >= 4 && data.eventType.size() <= 30 &&
+      (data.eventType == 'store_view' || data.eventType == 'product_view' || data.eventType == 'checkout_click') &&
+      data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 128 &&
+      data.productTitle is string && data.productTitle.size() >= 1 && data.productTitle.size() <= 160 &&
+      (data.estimatedValue is int || data.estimatedValue is float) &&
+      data.estimatedValue >= 0 && data.estimatedValue <= 1000000 &&
+      data.createdAt is timestamp;
+    }
+
+    // Product Stats Validation Blueprint (Admin-Confirmed CredibleEarning Paid Sales Counter)
+    function isValidProductStats(data) {
+      return data.keys().hasAll(['productId', 'confirmedSales', 'updatedAt']) &&
+      data.keys().hasOnly(['productId', 'confirmedSales', 'updatedAt']) &&
+      data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 128 &&
+      (data.confirmedSales is int || data.confirmedSales is float) &&
+      data.confirmedSales >= 0 && data.confirmedSales <= 1000000 &&
+      data.updatedAt is timestamp;
+    }
+
+    // Admin Profile Validation Blueprint
+    function isValidAdminProfile(data) {
+      return data.keys().hasAll(['role', 'createdAt']) &&
+      data.keys().hasOnly(['role', 'createdAt']) &&
+      data.role is string && data.role.size() == 5 && data.role == 'admin' &&
+      data.createdAt is timestamp;
+    }
+
+    // Collection: /products/{productId}
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || (isBootstrappedAdmin() && existing().title is string);
+      allow create: if isVerifiedUser() &&
+        isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() && (
+          // Action 1: Toggle Publish, Featured, OrderBump, or Recommended Status
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'published', 'featured', 'isOrderBump', 'isRecommended', 'updatedAt'
+          ]) ||
+          // Action 2: Full Product Catalog Edit
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'slug', 'shortDescription', 'description',
+            'price', 'originalPrice', 'discountPercent', 'category',
+            'coverImage', 'galleryImages', 'driveProofImages', 'demoVideoUrl',
+            'checkoutUrl', 'comboCheckoutUrl', 'originalCredit',
+            'ebookPages', 'ebookLanguage', 'buyerReviews',
+            'seoTitle', 'seoDescription', 'focusKeywords', 'ogImage', 'features', 'fileFormat',
+            'qualityBadge', 'stockLeft', 'stockTotal', 'rating', 'reviewCount',
+            'isOrderBump', 'orderBumpPrice', 'isRecommended',
+            'featured', 'published', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(productId) && isAdmin();
+    }
+
+    // Collection: /categories/{categoryId}
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || (isBootstrappedAdmin() && existing().name is string);
+      allow create: if isVerifiedUser() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'slug', 'description', 'order', 'published', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(categoryId) && isAdmin();
+    }
+
+    // Collection: /inquiries/{inquiryId} (PII Isolated - Public Create, Admin-Only Read/Delete)
+    match /inquiries/{inquiryId} {
+      allow get: if isVerifiedUser() && isValidId(inquiryId) && isAdmin();
+      allow list: if isBootstrappedAdmin() && existing().email is string;
+      allow create: if isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(inquiryId) && isAdmin();
+    }
+
+    // Collection: /product_requests/{requestId} (PII Isolated - Any Visitor Can Submit, Only Admin Can Read/Update/Delete)
+    match /product_requests/{requestId} {
+      allow get: if isVerifiedUser() && isValidId(requestId) && isAdmin();
+      allow list: if isBootstrappedAdmin() && existing().requestedTitle is string;
+      allow create: if isValidId(requestId) &&
+        isValidProductRequest(incoming()) &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidProductRequest(incoming()) &&
+        incoming().productType == existing().productType &&
+        incoming().requestedTitle == existing().requestedTitle &&
+        incoming().contactInfo == existing().contactInfo &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isVerifiedUser() && isValidId(requestId) && isAdmin();
+    }
+
+    // Collection: /analytics_events/{eventId} (Public Create for Views & Buy Now Clicks, Admin-Only Read/Delete)
+    match /analytics_events/{eventId} {
+      allow get: if isVerifiedUser() && isValidId(eventId) && isAdmin();
+      allow list: if isBootstrappedAdmin() && existing().eventType is string;
+      allow create: if isValidId(eventId) &&
+        isValidAnalyticsEvent(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(eventId) && isAdmin();
+    }
+
+    // Collection: /product_stats/{productId} (Admin-Confirmed CredibleEarning Sales Counter)
+    match /product_stats/{productId} {
+      allow get: if isVerifiedUser() && isValidId(productId) && isAdmin();
+      allow list: if isBootstrappedAdmin() && existing().productId is string;
+      allow create: if isVerifiedUser() &&
+        isValidId(productId) &&
+        isValidProductStats(incoming()) &&
+        incoming().productId == productId &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(productId) &&
+        isValidProductStats(incoming()) &&
+        incoming().productId == existing().productId &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['confirmedSales', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(productId) && isAdmin();
+    }
+
+    // Collection: /admins/{adminUid}
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isBootstrappedAdmin() && existing().role == 'admin';
+      allow create: if isVerifiedUser() &&
+        isValidId(adminUid) &&
+        isValidAdminProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(adminUid) && isAdmin();
+    }
+  }
+}

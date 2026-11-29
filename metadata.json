@@ -1,0 +1,6 @@
+{
+  "name": "NOVA PRODUCTS",
+  "description": "Premium digital products ecommerce marketplace for UI kits, software templates, 3D design assets, and automation systems with instant CredibleEarning checkout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

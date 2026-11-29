@@ -1,0 +1,498 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A digital product, eBook, or AI Reels bundle sold on the NOVA PRODUCTS Indian storefront.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Product, eBook, or bundle title",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "slug": {
+          "type": "string",
+          "description": "SEO-friendly URL slug",
+          "minLength": 2,
+          "maxLength": 140,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "shortDescription": {
+          "type": "string",
+          "description": "Concise summary shown on product cards",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed product description and deliverables breakdown",
+          "minLength": 10,
+          "maxLength": 5000
+        },
+        "price": {
+          "type": "number",
+          "description": "Current selling price in INR (₹)"
+        },
+        "originalPrice": {
+          "type": "number",
+          "description": "Original MRP in INR (₹) before discount"
+        },
+        "discountPercent": {
+          "type": "number",
+          "description": "Calculated or set discount percentage (0 to 99)"
+        },
+        "category": {
+          "type": "string",
+          "description": "Primary category (e.g., Reels Bundles, eBooks & Guides, Creator Assets & Templates)",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "coverImage": {
+          "type": "string",
+          "description": "Primary product or eBook cover image URL",
+          "minLength": 1,
+          "maxLength": 750000
+        },
+        "galleryImages": {
+          "type": "array",
+          "description": "Bounded array of up to 6 gallery image URLs"
+        },
+        "driveProofImages": {
+          "type": "array",
+          "description": "Bounded array of up to 6 Google Drive Proof or eBook Sample Page URLs"
+        },
+        "demoVideoUrl": {
+          "type": "string",
+          "description": "Demo video preview URL or uploaded video data URL",
+          "minLength": 0,
+          "maxLength": 750000
+        },
+        "checkoutUrl": {
+          "type": "string",
+          "description": "Required CredibleEarning Single Product Checkout URL",
+          "minLength": 8,
+          "maxLength": 1000,
+          "pattern": "^https?://.+"
+        },
+        "comboCheckoutUrl": {
+          "type": "string",
+          "description": "Optional CredibleEarning Combo/Bundle Checkout URL when an Order Bump add-on is selected",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "originalCredit": {
+          "type": "string",
+          "description": "Optional Original Creator or Store Credit for PLR/Resell Rights items (blank for original NOVA SELLER items)",
+          "minLength": 0,
+          "maxLength": 140
+        },
+        "ebookPages": {
+          "type": "string",
+          "description": "Total page count for eBooks & Guides (e.g., 35+ Pages)",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "ebookLanguage": {
+          "type": "string",
+          "description": "Language for eBooks & Guides (e.g., Hinglish / Hindi / English)",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "buyerReviews": {
+          "type": "array",
+          "description": "Bounded array of up to 6 formatted Indian buyer review strings"
+        },
+        "seoTitle": {
+          "type": "string",
+          "description": "Custom SEO meta title for product page",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "seoDescription": {
+          "type": "string",
+          "description": "Custom SEO meta description for product page",
+          "minLength": 5,
+          "maxLength": 320
+        },
+        "focusKeywords": {
+          "type": "string",
+          "description": "Comma-separated SEO focus keywords",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "ogImage": {
+          "type": "string",
+          "description": "Custom OpenGraph social share image URL",
+          "minLength": 0,
+          "maxLength": 750000
+        },
+        "features": {
+          "type": "array",
+          "description": "Bounded array of up to 10 key product deliverables/features"
+        },
+        "fileFormat": {
+          "type": "string",
+          "description": "Included file formats (e.g., Instant PDF, Google Drive MP4)",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "qualityBadge": {
+          "type": "string",
+          "description": "Resolution or eBook specification such as 1080p/4K or PDF E-BOOK",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "stockLeft": {
+          "type": "number",
+          "description": "Remaining stock scarcity count (e.g., 34)"
+        },
+        "stockTotal": {
+          "type": "number",
+          "description": "Total initial stock allocation (e.g., 100)"
+        },
+        "rating": {
+          "type": "number",
+          "description": "Aggregate product star rating (e.g., 4.9)"
+        },
+        "reviewCount": {
+          "type": "number",
+          "description": "Total number of verified customer reviews"
+        },
+        "isOrderBump": {
+          "type": "boolean",
+          "description": "Whether this product appears as an Exclusive Checkout Order Bump Add-On"
+        },
+        "orderBumpPrice": {
+          "type": "number",
+          "description": "Special add-on price in INR (₹) when checked as an order bump"
+        },
+        "isRecommended": {
+          "type": "boolean",
+          "description": "Whether this product appears in the You May Also Like grid"
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the product is highlighted on the homepage"
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the product is publicly visible in the storefront"
+        },
+        "authorId": {
+          "type": "string",
+          "description": "UID of the admin who created the product",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "shortDescription",
+        "description",
+        "price",
+        "originalPrice",
+        "discountPercent",
+        "category",
+        "coverImage",
+        "galleryImages",
+        "driveProofImages",
+        "demoVideoUrl",
+        "checkoutUrl",
+        "comboCheckoutUrl",
+        "originalCredit",
+        "ebookPages",
+        "ebookLanguage",
+        "buyerReviews",
+        "seoTitle",
+        "seoDescription",
+        "focusKeywords",
+        "ogImage",
+        "features",
+        "fileFormat",
+        "qualityBadge",
+        "stockLeft",
+        "stockTotal",
+        "rating",
+        "reviewCount",
+        "isOrderBump",
+        "orderBumpPrice",
+        "isRecommended",
+        "featured",
+        "published",
+        "authorId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product category in the NOVA PRODUCTS catalog.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Display name of the category",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "slug": {
+          "type": "string",
+          "description": "URL-safe category slug",
+          "minLength": 2,
+          "maxLength": 60,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "description": {
+          "type": "string",
+          "description": "Category overview text",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "order": {
+          "type": "number",
+          "description": "Display sort order"
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether category is publicly active"
+        },
+        "authorId": {
+          "type": "string",
+          "description": "UID of the admin who created the category",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": [
+        "name",
+        "slug",
+        "description",
+        "order",
+        "published",
+        "authorId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Customer contact message submitted through the Contact page.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Customer name",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Customer email address (PII - restricted to Admin reads)",
+          "minLength": 5,
+          "maxLength": 150,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "subject": {
+          "type": "string",
+          "description": "Inquiry subject",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "description": "Inquiry message body",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of submission"
+        }
+      },
+      "required": ["name", "email", "subject", "message", "createdAt"]
+    },
+    "ProductRequest": {
+      "title": "ProductRequest",
+      "description": "Customer suggestion for a specific Reels Bundle, eBook, or Creator Asset submitted via the Storefront Suggestion Box.",
+      "type": "object",
+      "properties": {
+        "productType": {
+          "type": "string",
+          "description": "Requested product type (Reels Bundle, eBook, or Creator Assets)",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "requestedTitle": {
+          "type": "string",
+          "description": "What bundle or eBook the customer wants",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "contactInfo": {
+          "type": "string",
+          "description": "Customer WhatsApp number or Email address (PII - restricted to Admin reads)",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "added", "ignored"],
+          "description": "Suggestion status (pending=New, added=Added, ignored=Ignored)",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of suggestion submission"
+        }
+      },
+      "required": [
+        "productType",
+        "requestedTitle",
+        "contactInfo",
+        "status",
+        "createdAt"
+      ]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Storefront view, product view, or CredibleEarning Buy Now checkout click tracked automatically in Firebase.",
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "enum": ["store_view", "product_view", "checkout_click"],
+          "description": "Type of analytics event",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "productId": {
+          "type": "string",
+          "description": "Target product ID or 'storefront' for general store views",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "productTitle": {
+          "type": "string",
+          "description": "Target product title or 'NOVA PRODUCTS Storefront'",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "estimatedValue": {
+          "type": "number",
+          "description": "Estimated checkout value in INR (₹) for checkout_click events, or 0 for view events"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of event"
+        }
+      },
+      "required": [
+        "eventType",
+        "productId",
+        "productTitle",
+        "estimatedValue",
+        "createdAt"
+      ]
+    },
+    "ProductStats": {
+      "title": "ProductStats",
+      "description": "Admin-confirmed CredibleEarning sales counter per product for calculating real net revenue.",
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "description": "Associated product ID",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "confirmedSales": {
+          "type": "number",
+          "description": "Number of confirmed paid orders on CredibleEarning for this product"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": ["productId", "confirmedSales", "updatedAt"]
+    },
+    "AdminProfile": {
+      "title": "AdminProfile",
+      "description": "Trusted admin role registry entry.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Admin role designation",
+          "minLength": 5,
+          "maxLength": 5
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of grant"
+        }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Digital products, eBooks, and AI Reels bundles available in the NOVA PRODUCTS storefront."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Categories organizing the digital products catalog."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Customer inquiries from the contact page, isolated for admin-only reading."
+    },
+    "/product_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/ProductRequest" },
+      "description": "Customer bundle/eBook suggestions submitted from the storefront suggestion box (public create, admin-only read/update/delete)."
+    },
+    "/analytics_events/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Store views, product views, and Buy Now checkout clicks (public create, admin-only read/delete)."
+    },
+    "/product_stats/{productId}": {
+      "schema": { "$ref": "#/entities/ProductStats" },
+      "description": "Admin-confirmed CredibleEarning paid sales counter per product (admin-only read/write)."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminProfile" },
+      "description": "Explicit admin UID registry for role lookup."
+    }
+  }
+}
