@@ -19,6 +19,10 @@ import {
   Sparkles,
   BookOpen,
   RefreshCw,
+  Copy,
+  ChevronDown,
+  ChevronUp,
+  AlertCircle,
 } from 'lucide-react';
 import { useStore, ProductInput, CategoryInput } from '../context/StoreContext';
 import {
@@ -51,6 +55,28 @@ const PRIMARY_ADMIN_CATEGORIES = [
   'eBooks & Guides',
   'Creator Assets & Templates',
 ];
+
+const CHATGPT_QUICK_IMPORT_PROMPT = `I will give you my exact Product Name, Price, MRP, and Credibleearning Checkout URL(s). Keep my exact Product Name, Price, MRP, and URLs completely unchanged, and generate high-converting Indian digital store copy, 5 realistic Indian buyer reviews, and complete Google & WhatsApp SEO fields in valid JSON ONLY (no extra text) using this exact schema:
+{
+  "title": "EXACT_USER_PRODUCT_NAME",
+  "subtitle": "short catchy tagline",
+  "category": "Bundles | eBooks | Reels | Assets",
+  "price": EXACT_USER_PRICE_NUMBER,
+  "mrp": EXACT_USER_MRP_NUMBER,
+  "stockLeft": 32,
+  "totalStock": 100,
+  "description": "persuasive bullet points highlighting instant Google Drive delivery, 4K/HD quality, and 100% resell rights",
+  "credibleEarningUrl": "EXACT_USER_CHECKOUT_URL",
+  "comboUrl": "EXACT_USER_COMBO_URL_OR_SAME",
+  "reviews": ["Indian Name|5|Realistic Hindi-English review|City"],
+  "seoTitle": "Product Name (₹Price) | NOVA PRODUCTS",
+  "seoDescription": "150-char high-CTR Google & WhatsApp share summary with keywords",
+  "seoKeywords": "comma-separated high-intent Indian search keywords for this product"
+}
+Here are my product details:
+- Name: [PASTE NAME]
+- Price: ₹[PASTE PRICE] (MRP: ₹[PASTE MRP])
+- Checkout URL: [PASTE CREDIBLEEARNING LINK]`;
 
 const EMPTY_PRODUCT_FORM: ProductInput = {
   title: '',
@@ -154,6 +180,13 @@ export function AdminDashboardPage() {
   const [authError, setAuthError] = useState<string>('');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
+  // ChatGPT AI Quick-Import State (Authenticated Admin Editor Only)
+  const [aiImportOpen, setAiImportOpen] = useState<boolean>(true);
+  const [chatGptPromptCopied, setChatGptPromptCopied] = useState<boolean>(false);
+  const [chatGptJsonInput, setChatGptJsonInput] = useState<string>('');
+  const [chatGptImportError, setChatGptImportError] = useState<string>('');
+  const [chatGptImportSuccess, setChatGptImportSuccess] = useState<string>('');
+
   // Home Store SEO Form State
   const [homeSeoForm, setHomeSeoForm] = useState<HomeStoreSeoConfig>(homeSeo);
 
@@ -223,6 +256,9 @@ export function AdminDashboardPage() {
     setDemoReelSlots(createDefaultDemoReelSlots());
     setFeaturesText(EMPTY_PRODUCT_FORM.features.join('\n'));
     setBuyerReviewsText(freshReviews.join('\n'));
+    setChatGptJsonInput('');
+    setChatGptImportError('');
+    setChatGptImportSuccess('');
     setActiveTab('editor');
     setSearchParams({});
   };
@@ -283,7 +319,256 @@ export function AdminDashboardPage() {
     });
     setFeaturesText((prod.features || []).join('\n'));
     setBuyerReviewsText(existingReviews.join('\n'));
+    setChatGptJsonInput('');
+    setChatGptImportError('');
+    setChatGptImportSuccess('');
     setActiveTab('editor');
+  };
+
+  const handleCopyChatGptPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(CHATGPT_QUICK_IMPORT_PROMPT);
+      setChatGptPromptCopied(true);
+      setTimeout(() => setChatGptPromptCopied(false), 3500);
+      showToast('Copied! Paste in ChatGPT & add your Name, Price & URL');
+    } catch {
+      showToast('Could not access clipboard automatically. Please copy manually.');
+    }
+  };
+
+  const handleAutoFillFromChatGptJson = () => {
+    setChatGptImportError('');
+    setChatGptImportSuccess('');
+    const raw = chatGptJsonInput.trim();
+    if (!raw) {
+      setChatGptImportError(
+        'Please paste ChatGPT’s JSON response in the box above before clicking Auto-Fill.'
+      );
+      return;
+    }
+
+    try {
+      // Strip ```json and ``` markdown code fences if present
+      let cleaned = raw
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+      }
+
+      const parsed = JSON.parse(cleaned);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Parsed value is not a valid JSON object.');
+      }
+
+      // Map category value ("Bundles | eBooks | Reels | Assets") to storefront category
+      const rawCat = String(parsed.category || '').trim();
+      const lowerCat = rawCat.toLowerCase();
+      let mappedCategory = form.category;
+      if (
+        lowerCat.includes('ebook') ||
+        lowerCat.includes('e-book') ||
+        lowerCat.includes('guide') ||
+        lowerCat.includes('pdf') ||
+        lowerCat.includes('book')
+      ) {
+        mappedCategory = 'eBooks & Guides';
+      } else if (
+        lowerCat.includes('asset') ||
+        lowerCat.includes('template') ||
+        lowerCat.includes('creator')
+      ) {
+        mappedCategory = 'Creator Assets & Templates';
+      } else if (
+        lowerCat.includes('reel') ||
+        lowerCat.includes('bundle') ||
+        lowerCat.includes('story')
+      ) {
+        mappedCategory = 'Reels Bundles';
+      } else if (
+        rawCat &&
+        availableCategories.some((c) => c.toLowerCase() === lowerCat)
+      ) {
+        mappedCategory =
+          availableCategories.find((c) => c.toLowerCase() === lowerCat) ||
+          form.category;
+      }
+
+      const nextIsEbook = isEbookCategory(mappedCategory);
+
+      const importedTitle =
+        typeof parsed.title === 'string' && parsed.title.trim().length > 0
+          ? parsed.title.trim().slice(0, 140)
+          : form.title;
+
+      const importedSubtitle =
+        typeof parsed.subtitle === 'string' && parsed.subtitle.trim().length > 0
+          ? parsed.subtitle.trim().slice(0, 300)
+          : typeof parsed.shortDescription === 'string' &&
+            parsed.shortDescription.trim().length > 0
+          ? parsed.shortDescription.trim().slice(0, 300)
+          : form.shortDescription;
+
+      const importedDescription = Array.isArray(parsed.description)
+        ? parsed.description
+            .map((line: unknown) => String(line || '').trim())
+            .filter(Boolean)
+            .join('\n')
+        : typeof parsed.description === 'string' &&
+          parsed.description.trim().length > 0
+        ? parsed.description.trim().slice(0, 5000)
+        : form.description;
+
+      const parsedPrice = Number(parsed.price);
+      const nextPrice =
+        !Number.isNaN(parsedPrice) && parsedPrice >= 0 ? parsedPrice : form.price;
+
+      const parsedMrp = Number(parsed.mrp ?? parsed.originalPrice);
+      const nextMrp =
+        !Number.isNaN(parsedMrp) && parsedMrp >= nextPrice
+          ? parsedMrp
+          : Math.max(nextPrice, form.originalPrice);
+
+      const nextDiscount =
+        nextMrp > nextPrice && nextMrp > 0
+          ? Math.min(99, Math.max(0, Math.round(((nextMrp - nextPrice) / nextMrp) * 100)))
+          : form.discountPercent;
+
+      const parsedStockLeft = Number(parsed.stockLeft);
+      const nextStockLeft =
+        !Number.isNaN(parsedStockLeft) && parsedStockLeft >= 0
+          ? parsedStockLeft
+          : form.stockLeft;
+
+      const parsedTotalStock = Number(parsed.totalStock ?? parsed.stockTotal);
+      const nextTotalStock =
+        !Number.isNaN(parsedTotalStock) && parsedTotalStock >= 1
+          ? parsedTotalStock
+          : form.stockTotal;
+
+      const nextCheckoutUrl =
+        typeof parsed.credibleEarningUrl === 'string' &&
+        parsed.credibleEarningUrl.trim().startsWith('http')
+          ? parsed.credibleEarningUrl.trim()
+          : typeof parsed.checkoutUrl === 'string' &&
+            parsed.checkoutUrl.trim().startsWith('http')
+          ? parsed.checkoutUrl.trim()
+          : form.checkoutUrl;
+
+      const nextComboUrl =
+        typeof parsed.comboUrl === 'string' &&
+        parsed.comboUrl.trim().startsWith('http')
+          ? parsed.comboUrl.trim()
+          : typeof parsed.comboCheckoutUrl === 'string' &&
+            parsed.comboCheckoutUrl.trim().startsWith('http')
+          ? parsed.comboCheckoutUrl.trim()
+          : form.comboCheckoutUrl;
+
+      const importedReviews: string[] = Array.isArray(parsed.reviews)
+        ? parsed.reviews
+            .map((r: unknown) => String(r || '').trim())
+            .filter((line: string) => line.length > 0)
+            .slice(0, 6)
+        : form.buyerReviews;
+
+      const nextSeoTitle =
+        typeof parsed.seoTitle === 'string' && parsed.seoTitle.trim().length > 0
+          ? parsed.seoTitle.trim().slice(0, 120)
+          : importedTitle
+          ? `${importedTitle} (₹${nextPrice}) | NOVA PRODUCTS`.slice(0, 120)
+          : form.seoTitle;
+
+      const nextSeoDescription =
+        typeof parsed.seoDescription === 'string' &&
+        parsed.seoDescription.trim().length > 0
+          ? parsed.seoDescription.trim().slice(0, 320)
+          : importedSubtitle.slice(0, 320) || form.seoDescription;
+
+      const nextSeoKeywords =
+        typeof parsed.seoKeywords === 'string' &&
+        parsed.seoKeywords.trim().length > 0
+          ? parsed.seoKeywords.trim().slice(0, 300)
+          : typeof parsed.focusKeywords === 'string' &&
+            parsed.focusKeywords.trim().length > 0
+          ? parsed.focusKeywords.trim().slice(0, 300)
+          : form.focusKeywords;
+
+      const autoSlug = !editingId
+        ? slugifyText(importedTitle || form.slug)
+        : form.slug || slugifyText(importedTitle);
+
+      // Update form while keeping coverImage, galleryImages, driveProofImages, ogImage, and 2 Cloudinary Demo Reels untouched
+      setForm((prev) => ({
+        ...prev,
+        title: importedTitle,
+        slug: autoSlug,
+        shortDescription: importedSubtitle,
+        description: importedDescription,
+        category: mappedCategory,
+        fileFormat: nextIsEbook
+          ? 'Instant PDF Download'
+          : prev.fileFormat.includes('PDF')
+          ? 'Google Drive MP4 Folders (1080p / 4K)'
+          : prev.fileFormat,
+        qualityBadge: nextIsEbook
+          ? 'PDF E-BOOK'
+          : prev.qualityBadge === 'PDF E-BOOK'
+          ? '1080p / 4K'
+          : prev.qualityBadge,
+        price: nextPrice,
+        originalPrice: nextMrp,
+        discountPercent: nextDiscount,
+        stockLeft: nextStockLeft,
+        stockTotal: nextTotalStock,
+        checkoutUrl: nextCheckoutUrl,
+        comboCheckoutUrl: nextComboUrl,
+        buyerReviews:
+          importedReviews.length > 0 ? importedReviews : prev.buyerReviews,
+        seoTitle: nextSeoTitle,
+        seoDescription: nextSeoDescription,
+        focusKeywords: nextSeoKeywords,
+      }));
+
+      if (importedReviews.length > 0) {
+        setBuyerReviewsText(importedReviews.join('\n'));
+      }
+
+      // If ChatGPT included bullet lines in description or a features array, also sync deliverables bullets if helpful
+      if (Array.isArray(parsed.features) && parsed.features.length > 0) {
+        const cleanFeatures = parsed.features
+          .map((f: unknown) => String(f || '').trim())
+          .filter(Boolean)
+          .slice(0, 10);
+        if (cleanFeatures.length > 0) {
+          setFeaturesText(cleanFeatures.join('\n'));
+        }
+      } else {
+        const bulletLines = importedDescription
+          .split('\n')
+          .map((line: string) =>
+            line.replace(/^[\s•\-*✅⚡🔥👉✔]+/, '').trim()
+          )
+          .filter((line: string) => line.length >= 8 && line.length <= 190);
+        if (bulletLines.length >= 3) {
+          setFeaturesText(bulletLines.slice(0, 8).join('\n'));
+        }
+      }
+
+      setChatGptImportSuccess(
+        'All product, pricing, CredibleEarning URL, review, and SEO fields have been auto-filled! Your Cover Image and 2 Cloudinary Demo Reels were kept untouched.'
+      );
+      showToast('Product form auto-filled from ChatGPT JSON!');
+    } catch (err) {
+      setChatGptImportError(
+        err instanceof Error
+          ? `Invalid JSON: ${err.message}. Please paste the exact JSON block from ChatGPT.`
+          : 'Invalid JSON format. Please copy the exact JSON response from ChatGPT and try again.'
+      );
+    }
   };
 
   const handleCategorySelectChange = (newCategory: string) => {
@@ -1243,8 +1528,159 @@ export function AdminDashboardPage() {
           </div>
         )}
 
-        {/* TAB 2: ADD / EDIT PRODUCT + EBOOK FIELDS + ORIGINAL CREATOR CREDIT + RATING & INDIAN SOCIAL PROOF + CREDIBLEEARNING URLS */}
+        {/* TAB 2: ADD / EDIT PRODUCT + CHATGPT AI QUICK-IMPORT + EBOOK FIELDS + ORIGINAL CREATOR CREDIT + RATING & INDIAN SOCIAL PROOF + CREDIBLEEARNING URLS */}
         {activeTab === 'editor' && (
+          <div className="space-y-6">
+            {/* COLLAPSIBLE "CHATGPT AI QUICK-IMPORT" CARD (Authenticated Admin View Only) */}
+            <div className="border-2 border-slate-900 rounded-2xl bg-gradient-to-br from-slate-900 via-[#0F172A] to-[#131F42] text-white shadow-lg overflow-hidden">
+              <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start sm:items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center flex-wrap gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase tracking-wider">
+                        10-SECOND AI PRODUCT LISTING
+                      </span>
+                      <span className="text-xs font-semibold text-emerald-300">
+                        Keeps Cover Image & 2 Demo Reels Untouched
+                      </span>
+                    </div>
+                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-white mt-0.5">
+                      ChatGPT AI Quick-Import
+                    </h2>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={handleCopyChatGptPrompt}
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold hover:bg-amber-300 active:scale-95 transition-all inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>
+                      {chatGptPromptCopied
+                        ? 'Copied Prompt!'
+                        : '1. Copy Prompt for ChatGPT'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setAiImportOpen((prev) => !prev)}
+                    aria-expanded={aiImportOpen}
+                    className="min-h-[40px] px-3 py-2 rounded-xl border border-white/15 bg-white/10 text-white text-xs font-bold hover:bg-white/15 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>{aiImportOpen ? 'Hide' : 'Expand'}</span>
+                    {aiImportOpen ? (
+                      <ChevronUp className="w-4 h-4" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {aiImportOpen && (
+                <div className="px-4 pb-5 sm:px-5 sm:pb-6 pt-2 border-t border-white/10 space-y-4">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    {/* Step 1 Instructions & Prompt Preview */}
+                    <div className="lg:col-span-5 p-3.5 rounded-xl bg-slate-950/75 border border-white/10 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-amber-300">
+                          Step 1: Copy Prompt & Add Your Product Info
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleCopyChatGptPrompt}
+                          className="text-[11px] font-bold text-emerald-300 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Copy className="w-3 h-3" />
+                          <span>{chatGptPromptCopied ? 'Copied!' : 'Copy Prompt'}</span>
+                        </button>
+                      </div>
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        Click <strong>“Copy Prompt for ChatGPT”</strong>, paste it into ChatGPT along with your <strong>Product Name, Price, MRP, and CredibleEarning URL</strong>, then copy ChatGPT’s JSON reply.
+                      </p>
+                      <pre className="p-2.5 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] font-mono-tabular text-slate-300 overflow-x-auto max-h-36 leading-relaxed select-all">
+                        {CHATGPT_QUICK_IMPORT_PROMPT}
+                      </pre>
+                    </div>
+
+                    {/* Step 2 Paste ChatGPT JSON & Auto-Fill Button */}
+                    <div className="lg:col-span-7 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label
+                          htmlFor="chatgpt-json-textarea"
+                          className="text-xs font-extrabold text-white"
+                        >
+                          Step 2: Paste ChatGPT JSON Reply Below (Auto-strips ```json fences)
+                        </label>
+                        {chatGptJsonInput && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setChatGptJsonInput('');
+                              setChatGptImportError('');
+                              setChatGptImportSuccess('');
+                            }}
+                            className="text-[11px] font-bold text-rose-300 hover:underline cursor-pointer"
+                          >
+                            Clear JSON
+                          </button>
+                        )}
+                      </div>
+
+                      <textarea
+                        id="chatgpt-json-textarea"
+                        rows={5}
+                        value={chatGptJsonInput}
+                        onChange={(e) => {
+                          setChatGptJsonInput(e.target.value);
+                          setChatGptImportError('');
+                        }}
+                        placeholder={`Paste ChatGPT JSON reply here, e.g.:\n{\n  "title": "2000+ 3D Cartoon Moral Story AI Reels Bundle",\n  "subtitle": "Ready-to-upload 4K vertical reels with instant Google Drive access",\n  "category": "Bundles",\n  "price": 99,\n  "mrp": 299,\n  "credibleEarningUrl": "https://credibleearning.com/..."\n}`}
+                        className="w-full p-3.5 rounded-xl bg-slate-950/90 border border-white/15 text-xs font-mono-tabular text-emerald-300 placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
+                      />
+
+                      {chatGptImportError && (
+                        <div
+                          role="alert"
+                          className="p-3 rounded-xl bg-red-950/90 border border-red-400/50 text-xs font-bold text-red-200 flex items-start gap-2"
+                        >
+                          <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                          <span>{chatGptImportError}</span>
+                        </div>
+                      )}
+
+                      {chatGptImportSuccess && (
+                        <div className="p-3 rounded-xl bg-emerald-950/90 border border-emerald-400/40 text-xs font-bold text-emerald-200 flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>{chatGptImportSuccess}</span>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-[11px] text-slate-300">
+                          Populates Title, Subtitle, Category, Price, MRP, Stock, Description, CredibleEarning URLs, 5 Indian Reviews & SEO.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleAutoFillFromChatGptJson}
+                          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold hover:bg-rose-500 active:scale-95 transition-all inline-flex items-center gap-2 shadow-md cursor-pointer"
+                        >
+                          <Zap className="w-4 h-4 fill-white" />
+                          <span>2. Auto-Fill Product Form</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
           <form
             onSubmit={handleSaveProductSubmit}
             className="grid grid-cols-1 lg:grid-cols-12 gap-8"
@@ -2440,6 +2876,30 @@ export function AdminDashboardPage() {
                   />
                 </div>
 
+                {/* Search Keywords / Tags (Populated by ChatGPT seoKeywords & auto-injected into Meta Tags + JSON-LD) */}
+                <div>
+                  <label
+                    htmlFor="prod-seo-keywords"
+                    className="block text-xs font-bold text-slate-800 mb-1.5"
+                  >
+                    Search Keywords / Tags (Auto-injected into Google Meta & Schema)
+                  </label>
+                  <input
+                    id="prod-seo-keywords"
+                    type="text"
+                    maxLength={300}
+                    value={form.focusKeywords}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        focusKeywords: e.target.value,
+                      }))
+                    }
+                    placeholder="comma-separated high-intent Indian search keywords..."
+                    className="w-full min-h-[42px] px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
+                  />
+                </div>
+
                 {/* Live WhatsApp & Google Share Card Visual Preview */}
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2">
                   <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
@@ -2534,6 +2994,7 @@ export function AdminDashboardPage() {
               </div>
             </div>
           </form>
+          </div>
         )}
 
         {/* TAB 3: CATEGORIES MANAGER */}

@@ -18,7 +18,6 @@ import {
 import { useStore } from '../context/StoreContext';
 import { formatINR, formatINRShort } from '../types';
 import { ProductImage } from './ProductMedia';
-import { LiveSaleToast } from './LiveSaleToast';
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
@@ -64,7 +63,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     return location.pathname.startsWith(path);
   };
 
-  // Hide the global bottom nav bar on /product/:slug pages because ProductDetailPage has the dedicated Sticky Bottom Floating Buy Bar + Floating WhatsApp button
+  // Hide the global bottom nav bar on /product/:slug pages because ProductDetailPage has the dedicated Sticky Bottom Buy Bar
   const isProductDetailPage = location.pathname.startsWith('/product/');
 
   const primaryCheckoutUrl = useMemoCheckoutUrl(cartItems);
@@ -87,16 +86,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className={`min-h-screen flex flex-col bg-white text-slate-900 ${
+      className={`min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] ${
         isProductDetailPage ? 'pb-24' : 'pb-16 md:pb-0'
       }`}
     >
-      {/* Top Header: Store Logo + Tagline, Desktop Nav, Search Icon, Cart Drawer Trigger & Hamburger Menu */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 h-15 md:h-16">
-          {/* Brand Logo + Tagline */}
+      {/* Top Header: Clean White Surface with Subtle 1px #E2E8F0 Border */}
+      <header className="sticky top-0 z-30 bg-white border-b border-[#E2E8F0]">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 h-16">
+          {/* Brand Logo */}
           <Link to="/" className="flex flex-col shrink-0 group">
-            <span className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 group-hover:text-rose-600 transition-colors leading-none">
+            <span className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-[#0F172A] group-hover:text-[#E11D48] transition-colors duration-150 leading-none">
               NOVA PRODUCTS
             </span>
             <span className="text-[10px] sm:text-[11px] font-medium text-slate-500 tracking-tight mt-0.5">
@@ -105,36 +104,36 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-700">
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600">
             <Link
               to="/"
-              className={`hover:text-rose-600 transition-colors whitespace-nowrap ${
-                location.pathname === '/' ? 'text-rose-600 font-semibold' : ''
+              className={`hover:text-[#0F172A] transition-colors duration-150 whitespace-nowrap ${
+                location.pathname === '/' ? 'text-[#0F172A] font-bold' : ''
               }`}
             >
               Home
             </Link>
             <Link
               to="/catalog?category=Reels+Bundles"
-              className={`hover:text-rose-600 transition-colors whitespace-nowrap ${
-                location.search.includes('Reels') ? 'text-rose-600 font-semibold' : ''
+              className={`hover:text-[#0F172A] transition-colors duration-150 whitespace-nowrap ${
+                location.search.includes('Reels') ? 'text-[#0F172A] font-bold' : ''
               }`}
             >
               Reels Bundles
             </Link>
             <Link
               to="/catalog?category=eBooks+%26+Guides"
-              className={`hover:text-rose-600 transition-colors whitespace-nowrap ${
-                location.search.includes('eBooks') ? 'text-rose-600 font-semibold' : ''
+              className={`hover:text-[#0F172A] transition-colors duration-150 whitespace-nowrap ${
+                location.search.includes('eBooks') ? 'text-[#0F172A] font-bold' : ''
               }`}
             >
               eBooks & Guides
             </Link>
             <Link
               to="/catalog"
-              className={`hover:text-rose-600 transition-colors whitespace-nowrap ${
+              className={`hover:text-[#0F172A] transition-colors duration-150 whitespace-nowrap ${
                 isActive('/catalog') && !location.search
-                  ? 'text-rose-600 font-semibold'
+                  ? 'text-[#0F172A] font-bold'
                   : ''
               }`}
             >
@@ -142,37 +141,37 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </Link>
             <Link
               to="/faq"
-              className={`hover:text-rose-600 transition-colors whitespace-nowrap ${
-                isActive('/faq') ? 'text-rose-600 font-semibold' : ''
+              className={`hover:text-[#0F172A] transition-colors duration-150 whitespace-nowrap ${
+                isActive('/faq') ? 'text-[#0F172A] font-bold' : ''
               }`}
             >
               FAQ
             </Link>
             <Link
               to="/about"
-              className={`hover:text-rose-600 transition-colors whitespace-nowrap ${
-                isActive('/about') ? 'text-rose-600 font-semibold' : ''
+              className={`hover:text-[#0F172A] transition-colors duration-150 whitespace-nowrap ${
+                isActive('/about') ? 'text-[#0F172A] font-bold' : ''
               }`}
             >
               About
             </Link>
             <Link
               to="/contact"
-              className={`hover:text-rose-600 transition-colors whitespace-nowrap ${
-                isActive('/contact') ? 'text-rose-600 font-semibold' : ''
+              className={`hover:text-[#0F172A] transition-colors duration-150 whitespace-nowrap ${
+                isActive('/contact') ? 'text-[#0F172A] font-bold' : ''
               }`}
             >
               Contact
             </Link>
           </nav>
 
-          {/* Right Action Cluster: Search Icon, Cart Drawer Trigger & Hamburger Menu (Clean for Buyers) */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Right Action Cluster: Search Icon, Cart Drawer Trigger & Hamburger Menu */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setIsSearchOpen((prev) => !prev)}
               aria-label="Search store"
-              className="min-h-[42px] min-w-[42px] rounded-xl border border-slate-200 flex items-center justify-center text-slate-700 hover:border-rose-300 hover:text-rose-600 transition-colors"
+              className="min-h-[42px] min-w-[42px] rounded-xl border border-[#E2E8F0] bg-white flex items-center justify-center text-slate-700 hover:border-slate-300 hover:text-[#0F172A] transition-colors duration-150 cursor-pointer"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -181,9 +180,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setIsCartOpen(true)}
               aria-label="Open shopping cart"
-              className="relative min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-rose-300 text-slate-900 inline-flex items-center gap-1.5 transition-colors"
+              className="relative min-h-[42px] px-3.5 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:border-slate-300 text-[#0F172A] inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
             >
-              <ShoppingBag className="w-4 h-4 text-rose-600" />
+              <ShoppingBag className="w-4 h-4 text-[#E11D48]" />
               <span className="text-xs font-bold font-mono-tabular">
                 {cartCount}
               </span>
@@ -192,7 +191,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             {isAdmin && (
               <Link
                 to="/admin"
-                className="hidden sm:inline-flex min-h-[42px] items-center justify-center px-3.5 py-2 text-xs font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 transition-colors whitespace-nowrap"
+                className="hidden sm:inline-flex min-h-[42px] items-center justify-center px-3.5 py-2 text-xs font-bold text-white bg-[#0F172A] rounded-xl hover:bg-slate-800 transition-colors duration-150 whitespace-nowrap"
               >
                 Admin Dashboard
               </Link>
@@ -202,7 +201,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setIsMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="min-h-[42px] min-w-[42px] rounded-xl border border-slate-200 flex items-center justify-center text-slate-800 hover:bg-slate-50 transition-colors"
+              className="min-h-[42px] min-w-[42px] rounded-xl border border-[#E2E8F0] bg-white flex items-center justify-center text-slate-800 hover:border-slate-300 transition-colors duration-150 cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -211,7 +210,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Expandable Instant Search Bar */}
         {isSearchOpen && (
-          <div className="border-t border-slate-200 bg-white px-4 py-3 shadow-sm">
+          <div className="border-t border-[#E2E8F0] bg-white px-4 py-3">
             <div className="max-w-3xl mx-auto">
               <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
                 <div className="relative flex-1">
@@ -222,12 +221,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     value={quickSearch}
                     onChange={(e) => setQuickSearch(e.target.value)}
                     placeholder="Search Moral Story Reels, Hinglish eBooks, Snake AI..."
-                    className="w-full min-h-[44px] pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-rose-500"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-2 text-sm bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl focus:outline-none focus:bg-white focus:border-[#0F172A]"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#E11D48] text-white text-xs font-bold hover:bg-rose-700 transition-colors duration-150 cursor-pointer"
                 >
                   Search
                 </button>
@@ -235,14 +234,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => setIsSearchOpen(false)}
                   aria-label="Close search"
-                  className="min-h-[44px] px-2.5 text-slate-500 hover:text-slate-800"
+                  className="min-h-[44px] px-2.5 text-slate-500 hover:text-slate-800 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </form>
 
               {searchMatches.length > 0 && (
-                <div className="mt-2 divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
+                <div className="mt-2 divide-y divide-slate-100 border border-[#E2E8F0] rounded-xl overflow-hidden bg-white">
                   {searchMatches.map((prod) => (
                     <Link
                       key={prod.id}
@@ -251,21 +250,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
                         setIsSearchOpen(false);
                         setQuickSearch('');
                       }}
-                      className="flex items-center justify-between gap-3 p-2.5 hover:bg-slate-50 transition-colors"
+                      className="flex items-center justify-between gap-3 p-2.5 hover:bg-[#F8FAFC] transition-colors duration-150"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-12 h-9 rounded-lg overflow-hidden bg-slate-100 shrink-0">
+                        <div className="w-12 rounded-lg overflow-hidden bg-slate-50 border border-[#E2E8F0] shrink-0">
                           <ProductImage
                             src={prod.coverImage}
                             alt={prod.title}
-                            className="w-full h-full object-cover"
+                            className="w-full h-auto object-contain block rounded-lg"
                           />
                         </div>
-                        <span className="text-xs font-semibold text-slate-900 truncate">
+                        <span className="text-xs font-semibold text-[#0F172A] truncate">
                           {prod.title}
                         </span>
                       </div>
-                      <span className="text-xs font-bold font-mono-tabular text-rose-600 shrink-0">
+                      <span className="text-xs font-bold font-mono-tabular text-[#E11D48] shrink-0">
                         {formatINRShort(prod.price)}
                       </span>
                     </Link>
@@ -279,12 +278,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Slide-Out Hamburger Menu Drawer */}
       {isMenuOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs">
-          <div className="w-full max-w-xs bg-white h-full shadow-2xl flex flex-col justify-between p-6 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/40">
+          <div className="w-full max-w-xs bg-white h-full border-l border-[#E2E8F0] flex flex-col justify-between p-6 overflow-y-auto">
             <div className="space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
                 <div>
-                  <p className="font-display text-lg font-extrabold text-slate-900">
+                  <p className="font-display text-lg font-extrabold text-[#0F172A]">
                     NOVA PRODUCTS
                   </p>
                   <p className="text-xs text-slate-500">
@@ -295,7 +294,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => setIsMenuOpen(false)}
                   aria-label="Close menu"
-                  className="min-h-[40px] min-w-[40px] rounded-xl border border-slate-200 flex items-center justify-center text-slate-600"
+                  className="min-h-[40px] min-w-[40px] rounded-xl border border-[#E2E8F0] flex items-center justify-center text-slate-600 hover:border-slate-300 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -305,21 +304,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <Link
                   to="/"
                   onClick={() => setIsMenuOpen(false)}
-                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-100 flex items-center justify-between"
+                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-100 flex items-center justify-between transition-colors duration-150"
                 >
                   <span>Home Storefront</span>
                 </Link>
                 <Link
                   to="/catalog?category=Reels+Bundles"
                   onClick={() => setIsMenuOpen(false)}
-                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-100 flex items-center justify-between"
+                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-100 flex items-center justify-between transition-colors duration-150"
                 >
                   <span>Reels Bundles</span>
                 </Link>
                 <Link
                   to="/catalog?category=eBooks+%26+Guides"
                   onClick={() => setIsMenuOpen(false)}
-                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-rose-600 bg-rose-50/60 hover:bg-rose-50 flex items-center justify-between"
+                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#E11D48] bg-rose-50/70 hover:bg-rose-50 flex items-center justify-between transition-colors duration-150"
                 >
                   <span>eBooks & PDF Guides</span>
                   <BookOpen className="w-4 h-4" />
@@ -327,47 +326,47 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <Link
                   to="/catalog?category=Creator+Assets+%26+Templates"
                   onClick={() => setIsMenuOpen(false)}
-                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-100 flex items-center justify-between"
+                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-100 flex items-center justify-between transition-colors duration-150"
                 >
                   <span>Creator Assets & Templates</span>
                 </Link>
                 <Link
                   to="/catalog?preview=video"
                   onClick={() => setIsMenuOpen(false)}
-                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-100 flex items-center justify-between"
+                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-100 flex items-center justify-between transition-colors duration-150"
                 >
                   <span>Demo Video Previews</span>
                 </Link>
                 <Link
                   to="/faq"
                   onClick={() => setIsMenuOpen(false)}
-                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-100 flex items-center justify-between"
+                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-100 flex items-center justify-between transition-colors duration-150"
                 >
                   <span>FAQ & Resell License Info</span>
                 </Link>
                 <Link
                   to="/about"
                   onClick={() => setIsMenuOpen(false)}
-                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-100 flex items-center justify-between"
+                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-100 flex items-center justify-between transition-colors duration-150"
                 >
                   <span>About NOVA PRODUCTS</span>
                 </Link>
                 <Link
                   to="/contact"
                   onClick={() => setIsMenuOpen(false)}
-                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-100 flex items-center justify-between"
+                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-slate-100 flex items-center justify-between transition-colors duration-150"
                 >
                   <span>Contact & WhatsApp Support</span>
                 </Link>
               </nav>
             </div>
 
-            <div className="pt-6 border-t border-slate-200 space-y-3">
+            <div className="pt-6 border-t border-[#E2E8F0] space-y-3">
               {isAdmin && (
                 <Link
                   to="/admin"
                   onClick={() => setIsMenuOpen(false)}
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-2 hover:bg-slate-800"
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#0F172A] text-white text-xs font-bold flex items-center justify-center gap-2 hover:bg-slate-800 transition-colors duration-150"
                 >
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
                   <span>Open Admin Dashboard</span>
@@ -383,12 +382,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Slide-Out Cart Drawer */}
       {isCartOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/50 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col justify-between overflow-hidden">
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/40">
+          <div className="w-full max-w-md bg-white h-full border-l border-[#E2E8F0] flex flex-col justify-between overflow-hidden">
             {/* Drawer Header */}
-            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white">
+            <div className="p-5 border-b border-[#E2E8F0] flex items-center justify-between bg-[#0F172A] text-white">
               <div className="flex items-center gap-2.5">
-                <ShoppingBag className="w-5 h-5 text-rose-500" />
+                <ShoppingBag className="w-5 h-5 text-rose-400" />
                 <div>
                   <h2 className="font-display text-base font-bold">
                     Your Digital Bundle Cart ({cartCount})
@@ -402,7 +401,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setIsCartOpen(false)}
                 aria-label="Close cart drawer"
-                className="min-h-[38px] min-w-[38px] rounded-xl bg-slate-800 text-slate-200 flex items-center justify-center hover:bg-slate-700"
+                className="min-h-[38px] min-w-[38px] rounded-xl bg-slate-800 text-slate-200 flex items-center justify-center hover:bg-slate-700 transition-colors duration-150 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -413,7 +412,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               {cartItems.length === 0 ? (
                 <div className="text-center py-14 space-y-3">
                   <ShoppingBag className="w-10 h-10 text-slate-300 mx-auto" />
-                  <p className="text-base font-bold text-slate-900">
+                  <p className="text-base font-bold text-[#0F172A]">
                     Your cart is currently empty
                   </p>
                   <p className="text-xs text-slate-500 max-w-xs mx-auto">
@@ -422,7 +421,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <Link
                     to="/catalog"
                     onClick={() => setIsCartOpen(false)}
-                    className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700"
+                    className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#E11D48] text-white text-xs font-bold hover:bg-rose-700 transition-colors duration-150"
                   >
                     Browse All Products
                   </Link>
@@ -437,17 +436,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     return (
                       <div
                         key={item.product.id}
-                        className="flex items-start justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/60"
+                        className="flex items-start justify-between gap-3 p-3.5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]"
                       >
-                        <div className="w-16 h-14 rounded-xl overflow-hidden bg-slate-200 shrink-0 border border-slate-200">
+                        <div className="w-16 rounded-xl overflow-hidden bg-white shrink-0 border border-[#E2E8F0]">
                           <ProductImage
                             src={item.product.coverImage}
                             alt={item.product.title}
-                            className="w-full h-full object-cover"
+                            className="w-full h-auto object-contain block rounded-xl"
                           />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 font-semibold mb-0.5">
+                          <div className="flex items-center gap-1.5 text-[11px] text-[#059669] font-semibold mb-0.5">
                             <span>
                               {item.isBumpAddon
                                 ? 'Exclusive Order Bump Add-On'
@@ -457,13 +456,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                           <Link
                             to={`/product/${item.product.slug}`}
                             onClick={() => setIsCartOpen(false)}
-                            className="text-xs sm:text-sm font-bold text-slate-900 hover:text-rose-600 line-clamp-2"
+                            className="text-xs sm:text-sm font-bold text-[#0F172A] hover:text-[#E11D48] line-clamp-2 transition-colors duration-150"
                           >
                             {item.product.title}
                           </Link>
                           <div className="flex items-center justify-between gap-2 mt-1">
                             <div className="flex items-baseline gap-2 font-mono-tabular">
-                              <span className="text-sm font-extrabold text-rose-600">
+                              <span className="text-sm font-extrabold text-[#E11D48]">
                                 {formatINR(activePrice)}
                               </span>
                               {item.product.originalPrice > activePrice && (
@@ -477,7 +476,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={() => trackCheckoutClick(item.product, activePrice)}
-                              className="text-[11px] font-bold text-rose-600 hover:underline inline-flex items-center gap-0.5"
+                              className="text-[11px] font-bold text-[#E11D48] hover:underline inline-flex items-center gap-0.5"
                             >
                               <span>Direct Link</span>
                               <ArrowUpRight className="w-3 h-3" />
@@ -488,7 +487,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                           type="button"
                           onClick={() => removeFromCart(item.product.id)}
                           aria-label={`Remove ${item.product.title}`}
-                          className="min-h-[36px] min-w-[36px] rounded-lg text-slate-400 hover:text-rose-600 flex items-center justify-center"
+                          className="min-h-[36px] min-w-[36px] rounded-lg text-slate-400 hover:text-[#E11D48] flex items-center justify-center transition-colors duration-150 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -501,8 +500,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
             {/* Cart Footer */}
             {cartItems.length > 0 && (
-              <div className="p-5 border-t border-slate-200 bg-slate-50 space-y-3">
-                <div className="flex items-center justify-between text-xs text-emerald-700 font-semibold">
+              <div className="p-5 border-t border-[#E2E8F0] bg-[#F8FAFC] space-y-3">
+                <div className="flex items-center justify-between text-xs text-[#059669] font-semibold">
                   <span className="inline-flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     Direct CredibleEarning Checkout
@@ -514,7 +513,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <span className="text-sm font-bold text-slate-700">
                     Total Payable Amount:
                   </span>
-                  <span className="text-xl font-extrabold font-mono-tabular text-slate-900">
+                  <span className="text-xl font-extrabold font-mono-tabular text-[#0F172A]">
                     {formatINR(cartTotal)}
                   </span>
                 </div>
@@ -528,7 +527,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       trackCheckoutClick(cartItems[0].product, cartTotal);
                     }
                   }}
-                  className="w-full min-h-[50px] px-5 py-3 rounded-xl bg-rose-600 text-white text-sm font-extrabold hover:bg-rose-700 transition-colors flex items-center justify-center gap-2 shadow-sm"
+                  className="w-full min-h-[50px] px-5 py-3 rounded-xl bg-[#E11D48] text-white text-sm font-extrabold hover:bg-rose-700 transition-colors duration-150 flex items-center justify-center gap-2"
                 >
                   <Zap className="w-4 h-4 fill-white" />
                   <span>Proceed to CredibleEarning — {formatINRShort(cartTotal)}</span>
@@ -538,7 +537,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={clearCart}
-                  className="w-full text-center text-xs text-slate-500 hover:text-slate-800 py-1"
+                  className="w-full text-center text-xs text-slate-500 hover:text-slate-800 py-1 cursor-pointer"
                 >
                   Clear Cart
                 </button>
@@ -551,11 +550,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Main Content */}
       <main className="flex-1">{children}</main>
 
-      {/* Bottom-Left Floating Live Sale / Social Proof Toast (Every 12-15s) */}
-      <LiveSaleToast />
-
       {/* Clean Storefront Footer */}
-      <footer className="border-t border-slate-200 bg-slate-900 text-slate-300 mt-12">
+      <footer className="border-t border-[#E2E8F0] bg-[#0F172A] text-slate-300 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-slate-800">
             <div className="md:col-span-2 space-y-3">
@@ -581,7 +577,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <li>
                   <Link
                     to="/catalog?category=Reels+Bundles"
-                    className="hover:text-white transition-colors"
+                    className="hover:text-white transition-colors duration-150"
                   >
                     Reels Bundles (1080p / 4K)
                   </Link>
@@ -589,7 +585,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <li>
                   <Link
                     to="/catalog?category=eBooks+%26+Guides"
-                    className="hover:text-white transition-colors"
+                    className="hover:text-white transition-colors duration-150"
                   >
                     eBooks & PDF Guides
                   </Link>
@@ -597,13 +593,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <li>
                   <Link
                     to="/catalog?category=Creator+Assets+%26+Templates"
-                    className="hover:text-white transition-colors"
+                    className="hover:text-white transition-colors duration-150"
                   >
                     Creator Assets & Templates
                   </Link>
                 </li>
                 <li>
-                  <Link to="/faq" className="hover:text-white transition-colors">
+                  <Link to="/faq" className="hover:text-white transition-colors duration-150">
                     FAQ & PLR Resell License Info
                   </Link>
                 </li>
@@ -616,12 +612,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
               </h3>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <Link to="/about" className="hover:text-white transition-colors">
+                  <Link to="/about" className="hover:text-white transition-colors duration-150">
                     About NOVA PRODUCTS
                   </Link>
                 </li>
                 <li>
-                  <Link to="/contact" className="hover:text-white transition-colors">
+                  <Link to="/contact" className="hover:text-white transition-colors duration-150">
                     Contact & WhatsApp Support
                   </Link>
                 </li>
@@ -630,7 +626,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     href="/sitemap.xml"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-white transition-colors"
+                    className="hover:text-white transition-colors duration-150"
                   >
                     XML Sitemap (/sitemap.xml)
                   </a>
@@ -640,7 +636,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     href="/robots.txt"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-white transition-colors"
+                    className="hover:text-white transition-colors duration-150"
                   >
                     Crawler Rules (/robots.txt)
                   </a>
@@ -660,7 +656,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     handleCopyrightOwnerTap();
                   }
                 }}
-                className="select-none cursor-pointer hover:text-slate-300 transition-colors"
+                className="select-none cursor-pointer hover:text-slate-300 transition-colors duration-150"
                 title="© NOVA PRODUCTS"
               >
                 © {new Date().getFullYear()} NOVA PRODUCTS. All rights reserved.
@@ -669,7 +665,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 to="/admin"
                 aria-label="Owner Access"
                 title="Owner Access (#admin)"
-                className="inline-flex items-center gap-1 text-[11px] text-slate-600 hover:text-slate-400 transition-colors"
+                className="inline-flex items-center gap-1 text-[11px] text-slate-600 hover:text-slate-400 transition-colors duration-150"
               >
                 <Lock className="w-3 h-3" />
                 <span className="sr-only sm:not-sr-only">Owner Access</span>
@@ -686,17 +682,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
 
-      {/* Mobile Bottom Navigation Bar: Home, eBooks, Bundles, Cart (with total ₹ amount) */}
+      {/* Mobile Bottom Navigation Bar: Home, eBooks, Bundles, Cart */}
       {!isProductDetailPage && (
         <nav
           aria-label="Mobile Bottom Navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-4 items-center h-15 px-1 shadow-lg"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#E2E8F0] grid grid-cols-4 items-center h-15 px-1"
         >
           <Link
             to="/"
-            className={`min-h-[44px] flex flex-col items-center justify-center transition-colors ${
+            className={`min-h-[44px] flex flex-col items-center justify-center transition-colors duration-150 ${
               location.pathname === '/'
-                ? 'text-rose-600 font-bold'
+                ? 'text-[#E11D48] font-bold'
                 : 'text-slate-600'
             }`}
           >
@@ -708,9 +704,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
           <Link
             to="/catalog?category=eBooks+%26+Guides"
-            className={`min-h-[44px] flex flex-col items-center justify-center transition-colors ${
+            className={`min-h-[44px] flex flex-col items-center justify-center transition-colors duration-150 ${
               location.search.includes('eBooks')
-                ? 'text-rose-600 font-bold'
+                ? 'text-[#E11D48] font-bold'
                 : 'text-slate-600'
             }`}
           >
@@ -722,10 +718,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
           <Link
             to="/catalog"
-            className={`min-h-[44px] flex flex-col items-center justify-center transition-colors ${
+            className={`min-h-[44px] flex flex-col items-center justify-center transition-colors duration-150 ${
               location.pathname === '/catalog' &&
               !location.search.includes('eBooks')
-                ? 'text-rose-600 font-bold'
+                ? 'text-[#E11D48] font-bold'
                 : 'text-slate-600'
             }`}
           >
@@ -738,17 +734,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setIsCartOpen(true)}
-            className="min-h-[44px] flex flex-col items-center justify-center text-slate-900 font-bold"
+            className="min-h-[44px] flex flex-col items-center justify-center text-[#0F172A] font-bold cursor-pointer"
           >
             <div className="relative">
-              <ShoppingBag className="w-5 h-5 text-rose-600" />
+              <ShoppingBag className="w-5 h-5 text-[#E11D48]" />
               {cartCount > 0 && (
-                <span className="absolute -top-1.5 -right-2.5 bg-rose-600 text-white text-[9px] font-mono-tabular font-bold px-1 rounded-full">
+                <span className="absolute -top-1.5 -right-2.5 bg-[#E11D48] text-white text-[9px] font-mono-tabular font-bold px-1 rounded-full">
                   {cartCount}
                 </span>
               )}
             </div>
-            <span className="text-[11px] font-mono-tabular tracking-tight mt-0.5 whitespace-nowrap text-rose-600">
+            <span className="text-[11px] font-mono-tabular tracking-tight mt-0.5 whitespace-nowrap text-[#E11D48]">
               Cart ({formatINRShort(cartTotal)})
             </span>
           </button>

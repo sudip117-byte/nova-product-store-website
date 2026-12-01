@@ -9,9 +9,10 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #ffffff;
+    background-color: #f8fafc;
     color: #0f172a;
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -21,141 +22,5 @@
   .font-mono-tabular {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-  }
-}
-
-/* 1. GPU-Accelerated Floating Product & eBook Cover + Synchronized Dynamic Floor Shadow */
-@keyframes novaFloatCover {
-  0%, 100% {
-    transform: translate3d(0, 0px, 0);
-  }
-  50% {
-    transform: translate3d(0, -6px, 0);
-  }
-}
-
-@keyframes novaFloatShadow {
-  0%, 100% {
-    transform: scale3d(1, 1, 1);
-    opacity: 0.55;
-  }
-  50% {
-    transform: scale3d(0.88, 0.85, 1);
-    opacity: 0.32;
-  }
-}
-
-.animate-nova-float {
-  animation: novaFloatCover 3.5s ease-in-out infinite;
-  will-change: transform;
-}
-
-.animate-nova-float-shadow {
-  animation: novaFloatShadow 3.5s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-/* 2. Periodic 4-Second Shimmer / Shine Sweep Across Crimson Red Buy Now CTA */
-@keyframes novaCtaShimmer {
-  0% {
-    transform: translate3d(-140%, 0, 0) skewX(-22deg);
-  }
-  28%, 100% {
-    transform: translate3d(260%, 0, 0) skewX(-22deg);
-  }
-}
-
-.nova-shimmer-btn {
-  position: relative;
-  overflow: hidden;
-}
-
-.nova-shimmer-btn::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 42%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.32) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  transform: translate3d(-140%, 0, 0) skewX(-22deg);
-  animation: novaCtaShimmer 4s ease-in-out infinite;
-  pointer-events: none;
-  will-change: transform;
-}
-
-/* 3. Floating WhatsApp Bob & Soft Emerald Green Pulse Ring */
-@keyframes novaWhatsappBob {
-  0%, 100% {
-    transform: translate3d(0, 0px, 0);
-  }
-  50% {
-    transform: translate3d(0, -4px, 0);
-  }
-}
-
-@keyframes novaWhatsappPulseRing {
-  0% {
-    transform: scale3d(1, 1, 1);
-    opacity: 0.65;
-  }
-  75%, 100% {
-    transform: scale3d(1.38, 1.48, 1);
-    opacity: 0;
-  }
-}
-
-.animate-nova-whatsapp-bob {
-  animation: novaWhatsappBob 3s ease-in-out infinite;
-  will-change: transform;
-}
-
-.nova-whatsapp-pulse-ring {
-  position: relative;
-}
-
-.nova-whatsapp-pulse-ring::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 9999px;
-  background-color: rgba(16, 185, 129, 0.45);
-  z-index: -1;
-  animation: novaWhatsappPulseRing 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
-/* 4. Native-Feel Spring Lift for Product Cards & eBook Covers */
-.nova-card-spring {
-  transition:
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 200ms ease;
-  will-change: transform;
-}
-
-.nova-card-spring:hover {
-  transform: translate3d(0, -6px, 0);
-  box-shadow:
-    0 14px 28px -8px rgba(15, 23, 42, 0.12),
-    0 4px 12px -2px rgba(225, 29, 72, 0.08);
-}
-
-.nova-card-spring:active {
-  transform: translate3d(0, -3px, 0) scale3d(0.992, 0.992, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }

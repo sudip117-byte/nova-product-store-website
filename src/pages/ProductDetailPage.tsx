@@ -6,7 +6,6 @@ import {
   Share2,
   Edit3,
   Zap,
-  Flame,
   Star,
   ShoppingCart,
   ShieldCheck,
@@ -55,16 +54,10 @@ export function ProductDetailPage() {
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // 10-Minute Urgency Countdown Timer (600 seconds) reset/triggered whenever a user taps any bundle or eBook
-  const [secondsLeft, setSecondsLeft] = useState<number>(600);
-  const [timerExtended, setTimerExtended] = useState<boolean>(false);
-
   // Selected Checkout Order Bump IDs
   const [selectedBumpIds, setSelectedBumpIds] = useState<string[]>([]);
 
   useEffect(() => {
-    setSecondsLeft(600);
-    setTimerExtended(false);
     setSelectedBumpIds([]);
     setSelectedImageIndex(0);
   }, [slug]);
@@ -74,25 +67,6 @@ export function ProductDetailPage() {
       trackProductView(product);
     }
   }, [product?.id, trackProductView]);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setTimerExtended(true);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [slug]);
-
-  const formattedCountdown = useMemo(() => {
-    const mins = Math.floor(secondsLeft / 60);
-    const secs = secondsLeft % 60;
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  }, [secondsLeft]);
 
   // Order Bump Candidates (2-3 related bundles/eBooks configured as Order Bumps)
   const orderBumpBundles = useMemo(() => {
@@ -104,7 +78,7 @@ export function ProductDetailPage() {
     return publishedProducts.filter((p) => p.id !== product.id).slice(0, 3);
   }, [publishedProducts, product]);
 
-  // "You May Also Like" 2-column grid items
+  // "You May Also Like" grid items
   const recommendedBundles = useMemo(() => {
     if (!product) return [];
     const recs = publishedProducts.filter(
@@ -123,7 +97,7 @@ export function ProductDetailPage() {
           description="The requested digital product or eBook could not be found in the NOVA PRODUCTS catalog."
           canonicalPath="/catalog"
         />
-        <h1 className="font-display text-2xl font-bold text-slate-900 mb-2">
+        <h1 className="font-display text-2xl font-bold text-[#0F172A] mb-2">
           Digital Product Not Found
         </h1>
         <p className="text-sm text-slate-600 mb-6">
@@ -131,7 +105,7 @@ export function ProductDetailPage() {
         </p>
         <Link
           to="/catalog"
-          className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-colors"
+          className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#E11D48] text-white text-xs font-bold hover:bg-rose-700 transition-colors duration-150"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to All Products
@@ -185,10 +159,7 @@ export function ProductDetailPage() {
       ? Math.round(((finalOriginalPrice - finalTotalPrice) / finalOriginalPrice) * 100)
       : product.discountPercent;
 
-  // Direct CredibleEarning checkout URL:
-  // - If no Order Bump add-on is checked -> redirect directly to product.checkoutUrl (Credibleearning Single Product URL)
-  // - If an Order Bump add-on is checked and product.comboCheckoutUrl is provided -> redirect directly to product.comboCheckoutUrl (Credibleearning Combo/Bundle URL)
-  // - Otherwise redirect directly to product.checkoutUrl
+  // Direct CredibleEarning checkout URL
   const directCredibleEarningUrl = useMemo(() => {
     if (
       selectedBumpProducts.length > 0 &&
@@ -217,13 +188,20 @@ export function ProductDetailPage() {
       : [product.coverImage];
   const currentGalleryImage = gallery[selectedImageIndex] || product.coverImage;
 
+  const stockTotalSafe = Math.max(1, product.stockTotal || 100);
+  const stockLeftSafe = Math.max(0, Math.min(stockTotalSafe, product.stockLeft ?? 34));
+  const stockClaimedPercent = Math.min(
+    94,
+    Math.max(12, Math.round(((stockTotalSafe - stockLeftSafe) / stockTotalSafe) * 100))
+  );
+
   const origin =
     typeof window !== 'undefined'
       ? window.location.origin
       : 'https://ais-pre-efl6ueyluods7cyvj2xan6-999734628244.asia-east1.run.app';
   const productUrl = `${origin}/product/${product.slug}`;
 
-  // Schema.org Product + AggregateRating + Review + Offer (INR) Structured Data (JSON-LD)
+  // Schema.org Product + AggregateRating + Offer (INR) Structured Data (JSON-LD)
   const productJsonLd = {
     '@context': 'https://schema.org',
     '@type': isEbook ? 'Book' : 'Product',
@@ -288,40 +266,13 @@ export function ProductDetailPage() {
         jsonLd={productJsonLd}
       />
 
-      {/* 10-Minute Flash Urgency Countdown Banner at Top of Product View */}
-      <div className="bg-slate-950 text-white border-b border-rose-500/30 px-4 py-2.5">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-          <div className="flex items-center justify-center gap-2 text-xs sm:text-sm font-bold">
-            <Flame className="w-4 h-4 text-rose-500 fill-rose-500 shrink-0" />
-            {timerExtended ? (
-              <span>
-                Last Chance Extended — Extra {finalDiscountPercent}% Flash Discount Still Active!
-              </span>
-            ) : (
-              <span>
-                🔥 Special Flash Offer Ends in{' '}
-                <span className="font-mono-tabular text-rose-400 underline underline-offset-4">
-                  {formattedCountdown}
-                </span>{' '}
-                — Extra Discount Unlocked!
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-2 text-[11px] font-mono-tabular text-emerald-400 font-semibold">
-            <span>SAVE {finalDiscountPercent}% TODAY</span>
-            <span aria-hidden="true">·</span>
-            <span>YOU SAVE {formatINRShort(finalTotalSavings)}</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10">
         {/* Top Breadcrumb & Admin Quick-Edit */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <Link
               to="/catalog"
-              className="hover:text-rose-600 inline-flex items-center gap-1 font-semibold transition-colors"
+              className="hover:text-[#0F172A] inline-flex items-center gap-1 font-semibold transition-colors duration-150"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               All Products
@@ -329,12 +280,12 @@ export function ProductDetailPage() {
             <span aria-hidden="true">/</span>
             <Link
               to={`/catalog?category=${encodeURIComponent(product.category)}`}
-              className="text-slate-800 font-semibold hover:text-rose-600 transition-colors"
+              className="text-slate-700 font-semibold hover:text-[#0F172A] transition-colors duration-150"
             >
               {product.category}
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="text-slate-600 truncate max-w-[180px] sm:max-w-xs">
+            <span className="text-slate-500 truncate max-w-[180px] sm:max-w-xs">
               {product.title}
             </span>
           </div>
@@ -343,7 +294,7 @@ export function ProductDetailPage() {
             <button
               type="button"
               onClick={handleCopyShareLink}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-slate-300 active:scale-95 transition-all inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-semibold text-slate-700 hover:border-slate-300 transition-colors duration-150 inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5" />
               <span>{copiedLink ? 'Link Copied' : 'Share'}</span>
@@ -351,7 +302,7 @@ export function ProductDetailPage() {
             {isAdmin && (
               <Link
                 to={`/admin?edit=${product.id}`}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 active:scale-95 transition-all inline-flex items-center gap-1.5"
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#0F172A] text-white text-xs font-bold hover:bg-slate-800 transition-colors duration-150 inline-flex items-center gap-1.5"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Edit in Admin</span>
@@ -360,131 +311,367 @@ export function ProductDetailPage() {
           </div>
         </div>
 
-        {/* Main 2-Column Contiguous PDP Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          {/* Left 7 Columns: Cover / eBook Vertical Showcase, 2-Clip REAL PRODUCT PREVIEWS Section, Inside eBook / Drive Proof Carousel, Description, Original Creator Credit Box & Verified Indian Buyer Reviews */}
-          <div className="lg:col-span-7 space-y-6">
-            {/* Primary Viewport: Floating Vertical/A4 Book Cover OR Floating 4:3 Bundle Cover with Synchronized Dynamic Shadow */}
-            {isEbook && selectedImageIndex === 0 ? (
-              <div className="relative aspect-4/3 w-full rounded-2xl overflow-hidden border border-slate-200/90 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 flex flex-col items-center justify-center p-5 sm:p-7 shadow-sm">
-                <div className="animate-nova-float relative h-[86%] aspect-3/4 rounded-xl overflow-hidden shadow-2xl border border-white/20 bg-slate-950 z-10">
-                  <ProductImage
-                    src={currentGalleryImage}
-                    alt={product.title}
-                    category={product.category}
-                    priority
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                {/* Soft Dynamic Shadow Underneath that Scales Subtly as the Cover Floats */}
-                <div
-                  aria-hidden="true"
-                  className="animate-nova-float-shadow w-36 sm:w-44 h-3.5 rounded-full bg-black/75 blur-md -mt-1 pointer-events-none"
-                />
-                <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2 z-20">
-                  <span className="bg-rose-600 text-white text-xs font-extrabold font-mono-tabular px-3 py-1 rounded-lg shadow-sm">
-                    SAVE {product.discountPercent}%
-                  </span>
-                  <span className="bg-slate-950/95 text-white text-xs font-bold px-3 py-1 rounded-lg border border-white/10">
-                    PDF E-BOOK
-                  </span>
-                </div>
-                <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 z-20">
-                  <span className="bg-emerald-950/95 text-emerald-300 text-xs font-bold px-3 py-1 rounded-lg border border-emerald-500/20">
-                    Instant PDF Download
-                  </span>
-                  <span className="bg-slate-900/95 text-amber-300 text-xs font-bold px-3 py-1 rounded-lg border border-white/10">
-                    {product.ebookPages || '35+ Pages'} · {product.ebookLanguage || 'Hinglish / English'}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="relative aspect-4/3 w-full rounded-2xl overflow-hidden border border-slate-200/90 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 flex flex-col items-center justify-center p-3 sm:p-4 shadow-sm">
-                <div className="animate-nova-float relative w-full h-[92%] rounded-xl overflow-hidden shadow-2xl border border-white/15 bg-slate-950 z-10">
-                  <ProductImage
-                    src={currentGalleryImage}
-                    alt={product.title}
-                    category={product.category}
-                    priority
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                {/* Soft Dynamic Shadow Underneath that Scales Subtly as the Bundle Cover Floats */}
-                <div
-                  aria-hidden="true"
-                  className="animate-nova-float-shadow w-3/4 h-3.5 rounded-full bg-black/75 blur-md -mt-1 pointer-events-none"
-                />
-                <div className="absolute top-5 left-5 flex items-center gap-2 z-20">
-                  <span className="bg-rose-600 text-white text-xs font-extrabold font-mono-tabular px-3 py-1 rounded-lg shadow-sm">
-                    SAVE {product.discountPercent}%
-                  </span>
-                  <span className="bg-slate-950/90 text-white text-xs font-bold px-3 py-1 rounded-lg border border-white/10">
-                    {isEbook ? 'PDF E-BOOK' : product.qualityBadge}
-                  </span>
-                </div>
-              </div>
-            )}
+        {/* STRICT VERTICAL HIERARCHY: 1 -> 2 -> 3 -> 4 -> 5 -> 6 */}
+        <div className="space-y-6">
+          {/* 1) COVER IMAGE & TITLE + RATING SUMMARY BADGE */}
+          <section className="border border-[#E2E8F0] rounded-2xl p-4 sm:p-6 bg-white space-y-5">
+            {/* Adaptive Zero-Crop Cover Image Container (16:9, 1:1, 4:5, 9:16 resize naturally without cutting off top/bottom text or edges) */}
+            <div className="w-full rounded-2xl overflow-hidden bg-[#F8FAFC] border border-[#E2E8F0]">
+              <ProductImage
+                src={currentGalleryImage}
+                alt={product.title}
+                category={product.category}
+                priority
+                className="w-full h-auto object-contain block rounded-2xl"
+              />
+            </div>
 
-            {/* Thumbnail Selector Strip */}
+            {/* Thumbnail Selector Strip if multiple gallery images exist */}
             {gallery.length > 1 && (
-              <div className="flex items-center gap-3 overflow-x-auto pb-1">
+              <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
                 {gallery.map((imgUrl, idx) => (
                   <button
                     key={`${imgUrl}-${idx}`}
                     type="button"
                     onClick={() => setSelectedImageIndex(idx)}
-                    className={`relative w-20 h-16 rounded-xl overflow-hidden border-2 shrink-0 transition-all cursor-pointer ${
+                    className={`relative w-20 rounded-xl overflow-hidden border-2 shrink-0 transition-colors duration-150 bg-[#F8FAFC] cursor-pointer ${
                       selectedImageIndex === idx
-                        ? 'border-rose-600 ring-2 ring-rose-600/20'
-                        : 'border-slate-200 opacity-75 hover:opacity-100'
+                        ? 'border-[#E11D48]'
+                        : 'border-[#E2E8F0] opacity-75 hover:opacity-100'
                     }`}
                   >
                     <ProductImage
                       src={imgUrl}
                       alt={`${product.title} preview ${idx + 1}`}
-                      className="w-full h-full object-cover"
+                      className="w-full h-auto object-contain block rounded-lg"
                     />
                   </button>
                 ))}
               </div>
             )}
 
-            {/* "REAL PRODUCT PREVIEWS" Dark Midnight-Navy Vertical 9:16 Video Gallery (2 Side-by-Side Demo Clips: 01 & 02) */}
-            {demoReelClips.length > 0 && (
-              <RealProductPreviewsSection
-                clips={demoReelClips}
-                posterUrl={product.coverImage}
-              />
+            {/* Category, Quality/eBook Metadata, Title & Rating Summary Badge */}
+            <div className="space-y-3 pt-1">
+              <div className="flex items-center flex-wrap gap-2 text-xs text-slate-600">
+                <span className="font-bold text-[#E11D48]">
+                  {product.category}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="font-bold text-[#0F172A]">
+                  {isEbook ? 'PDF E-BOOK' : product.qualityBadge}
+                </span>
+                {isEbook && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-semibold text-slate-700">
+                      {product.ebookPages || '35+ Pages'}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-semibold text-[#059669]">
+                      {product.ebookLanguage || 'Hinglish / English'}
+                    </span>
+                  </>
+                )}
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold text-[#059669]">
+                  {product.fileFormat}
+                </span>
+              </div>
+
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight leading-snug">
+                {product.title}
+              </h1>
+
+              {/* Rating Summary Badge */}
+              <div className="inline-flex items-center flex-wrap gap-2 text-xs font-bold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] px-3.5 py-2 rounded-xl">
+                <span className="inline-flex items-center gap-1 text-amber-500">
+                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                  <span className="font-mono-tabular text-[#0F172A]">
+                    {product.rating.toFixed(1)}/5
+                  </span>
+                </span>
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
+                </span>
+                <span className="text-slate-700">
+                  {product.reviewCount}+ Verified Indian Buyers
+                </span>
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
+                </span>
+                <span className="text-[#059669] inline-flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#059669]" />
+                  <span>Instant Delivery</span>
+                </span>
+              </div>
+
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                {product.shortDescription}
+              </p>
+            </div>
+          </section>
+
+          {/* 2) PRICE, MRP DISCOUNT PILL & STOCK BAR + 3) PRIMARY "BUY NOW" CREDIBLEEARNING CTA BUTTON + ORDER BUMP ADD-ON + TRUST BADGES */}
+          <section className="border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 bg-white space-y-6">
+            {/* Step 2: Price, MRP Discount Pill & Stock Bar */}
+            <div className="p-4 sm:p-5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-baseline flex-wrap gap-3 font-mono-tabular">
+                  <span className="text-3xl sm:text-4xl font-extrabold text-[#0F172A]">
+                    {formatINR(finalTotalPrice)}
+                  </span>
+                  {finalOriginalPrice > finalTotalPrice && (
+                    <span className="text-sm sm:text-base text-slate-400 line-through">
+                      MRP {formatINR(finalOriginalPrice)}
+                    </span>
+                  )}
+                  <span className="px-2.5 py-1 rounded-lg bg-[#E11D48] text-white text-xs font-extrabold">
+                    -{finalDiscountPercent}% OFF
+                  </span>
+                </div>
+
+                <span className="text-xs font-bold text-[#059669] font-mono-tabular">
+                  You Save {formatINR(finalTotalSavings)} Today
+                </span>
+              </div>
+
+              {/* Clean Stock Bar */}
+              <div className="space-y-1.5 pt-2 border-t border-[#E2E8F0]">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-slate-700">
+                    Instant Access Availability
+                  </span>
+                  <span className="font-mono-tabular font-bold text-[#059669]">
+                    Only {stockLeftSafe} of {stockTotalSafe} Left at {formatINRShort(product.price)}
+                  </span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#059669]"
+                    style={{ width: `${stockClaimedPercent}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Step 3: Order Bump Add-On + Primary "Buy Now" Credibleearning CTA Button + Trust Badges */}
+            {orderBumpBundles.length > 0 && (
+              <div className="p-4 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-extrabold text-[#0F172A] uppercase tracking-tight">
+                    Optional Combo Add-Ons (Select to Bundle & Save)
+                  </p>
+                </div>
+
+                <div className="space-y-2.5">
+                  {orderBumpBundles.map((bump) => {
+                    const isChecked = selectedBumpIds.includes(bump.id);
+                    const bumpPrice = bump.orderBumpPrice || bump.price;
+                    const bumpIsEbook = isEbookCategory(bump.category);
+                    return (
+                      <div
+                        key={bump.id}
+                        className={`p-3 rounded-xl border transition-colors duration-150 ${
+                          isChecked
+                            ? 'border-[#E11D48] bg-white'
+                            : 'border-[#E2E8F0] bg-white hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          <input
+                            type="checkbox"
+                            id={`bump-${bump.id}`}
+                            checked={isChecked}
+                            onChange={() => toggleOrderBump(bump.id)}
+                            className="mt-1 w-4 h-4 accent-[#E11D48] rounded shrink-0 cursor-pointer"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2">
+                              <label
+                                htmlFor={`bump-${bump.id}`}
+                                className="text-xs font-extrabold text-[#E11D48] font-mono-tabular cursor-pointer"
+                              >
+                                +{formatINRShort(bumpPrice)} Only
+                              </label>
+                              <span className="text-[11px] font-mono-tabular text-slate-400 line-through">
+                                MRP {formatINRShort(bump.originalPrice)}
+                              </span>
+                            </div>
+                            <label
+                              htmlFor={`bump-${bump.id}`}
+                              className="block text-xs sm:text-sm font-bold text-[#0F172A] line-clamp-1 mt-0.5 cursor-pointer"
+                            >
+                              {bump.title}
+                            </label>
+                            <div className="flex items-center justify-between gap-2 mt-1">
+                              <span className="text-[11px] text-[#059669] font-medium truncate">
+                                {bumpIsEbook
+                                  ? `PDF eBook (${bump.ebookPages || '35+ Pages'})`
+                                  : `${bump.qualityBadge} · Instant Add-On`}
+                              </span>
+                              <div className="flex items-center gap-2.5 shrink-0">
+                                <Link
+                                  to={`/product/${bump.slug}`}
+                                  className="text-[11px] font-bold text-slate-600 hover:text-[#0F172A] underline"
+                                >
+                                  View Page
+                                </Link>
+                                <a
+                                  href={bump.checkoutUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={() => trackCheckoutClick(bump)}
+                                  className="text-[11px] font-bold text-[#E11D48] hover:underline inline-flex items-center gap-0.5"
+                                >
+                                  <span>Buy Single</span>
+                                  <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             )}
 
-            {/* Verified Google Drive Delivery Proof OR Inside The eBook — Sample Pages Preview Carousel */}
-            <DriveProofCarousel
-              images={product.driveProofImages}
-              productTitle={product.title}
-              isEbook={isEbook}
-              ebookPages={product.ebookPages}
-              ebookLanguage={product.ebookLanguage}
-            />
+            {/* Primary "Buy Now" Credibleearning CTA Button + Add to Cart */}
+            <div className="space-y-3">
+              <a
+                href={directCredibleEarningUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackCheckoutClick(product, finalTotalPrice)}
+                className="w-full min-h-[54px] px-6 py-3.5 rounded-xl bg-[#E11D48] text-white text-base font-extrabold hover:bg-rose-700 transition-colors duration-150 flex items-center justify-center gap-2"
+              >
+                <Zap className="w-5 h-5 fill-white" />
+                <span>
+                  Buy Now — {formatINRShort(finalTotalPrice)}
+                  {selectedBumpProducts.length > 0
+                    ? ` (Combo +${selectedBumpProducts.length})`
+                    : ''}
+                </span>
+              </a>
 
-            {/* Detailed Product Overview */}
-            <div className="border border-slate-200/95 rounded-2xl p-6 bg-white shadow-2xs space-y-4">
-              <h2 className="font-display text-xl font-bold text-slate-900">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleAddBundleAndBumpsToCart}
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] text-xs font-bold hover:border-slate-300 transition-colors duration-150 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <ShoppingCart className="w-4 h-4 text-[#E11D48]" />
+                  <span>Add to Cart ({formatINRShort(finalTotalPrice)})</span>
+                </button>
+
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#059669] text-xs font-bold hover:border-slate-300 transition-colors duration-150 flex items-center justify-center gap-2"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>WhatsApp Support</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Trust Badges (Instant Drive Access, Safe UPI, 100% Resell Rights) */}
+            <div className="pt-4 border-t border-[#E2E8F0] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="flex items-center gap-2.5 p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                <FolderCheck className="w-4 h-4 text-[#059669] shrink-0" />
+                <div>
+                  <p className="font-bold text-[#0F172A]">
+                    {isEbook ? 'Instant PDF Download' : 'Instant Drive Access'}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Delivered immediately after payment
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                <ShieldCheck className="w-4 h-4 text-[#059669] shrink-0" />
+                <div>
+                  <p className="font-bold text-[#0F172A]">Safe UPI Checkout</p>
+                  <p className="text-[11px] text-slate-500">
+                    GPay, PhonePe, Paytm via CredibleEarning
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                <Award className="w-4 h-4 text-[#E11D48] shrink-0" />
+                <div>
+                  <p className="font-bold text-[#0F172A]">100% Resell Rights</p>
+                  <p className="text-[11px] text-slate-500">
+                    Commercial & PLR license included
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 4) 2-REEL VERTICAL DEMO VIDEO GRID (9:16) */}
+          {demoReelClips.length > 0 && (
+            <RealProductPreviewsSection
+              clips={demoReelClips}
+              posterUrl={product.coverImage}
+            />
+          )}
+
+          {/* 5) FULL PRODUCT DESCRIPTION & WHAT'S INCLUDED DETAILS */}
+          <section className="border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 bg-white space-y-6">
+            {/* What's Included Deliverables Checklist */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#059669]">
+                {isEbook ? (
+                  <BookOpen className="w-4 h-4" />
+                ) : (
+                  <FolderCheck className="w-4 h-4" />
+                )}
+                <span>
+                  {isEbook
+                    ? 'What’s Included Inside Your PDF eBook'
+                    : 'What’s Included Inside Your Google Drive Vault'}
+                </span>
+              </div>
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F172A]">
+                Included Deliverables & Features
+              </h2>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                {product.features.map((feat, index) => (
+                  <li
+                    key={index}
+                    className="flex items-start gap-2.5 p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs sm:text-sm text-slate-700"
+                  >
+                    <Check className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Full Product Description */}
+            <div className="pt-5 border-t border-[#E2E8F0] space-y-3">
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F172A]">
                 {isEbook
                   ? 'Complete eBook Overview & What You Will Learn'
-                  : 'Complete Bundle Description & What You Get'}
+                  : 'Complete Product Description'}
               </h2>
               <div className="space-y-3 text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
                 {product.description}
               </div>
 
-              {/* 1. ORIGINAL CREATOR CREDIT BOX (Automatically hidden if no credit name is entered) */}
+              {/* Original Creator Credit Box (Automatically hidden if blank) */}
               {hasOriginalCredit && (
-                <div className="mt-5 pt-4 border-t border-slate-100">
-                  <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/90 text-xs text-slate-600 flex items-center gap-2">
+                <div className="pt-4">
+                  <div className="px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-slate-600 flex items-center gap-2">
                     <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     <span>
-                      ✨ Curated & Licensed Digital Asset | Original Credit:{' '}
-                      <strong className="text-slate-800 font-semibold">
+                      Curated & Licensed Digital Asset · Original Credit:{' '}
+                      <strong className="text-[#0F172A] font-semibold">
                         {product.originalCredit}
                       </strong>
                     </span>
@@ -492,366 +679,106 @@ export function ProductDetailPage() {
                 </div>
               )}
             </div>
+          </section>
 
-            {/* 4. VERIFIED BUYER REVIEWS & OVERALL RATING SUMMARY SECTION */}
-            <div className="border border-slate-200/95 rounded-2xl p-6 bg-white shadow-2xs space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                <div>
-                  <div className="flex items-center gap-1.5 text-amber-500 mb-1">
-                    {Array.from({ length: 5 }).map((_, idx) => (
-                      <Star
-                        key={idx}
-                        className="w-4 h-4 fill-amber-400 text-amber-400"
-                      />
-                    ))}
-                    <span className="text-xs sm:text-sm font-extrabold text-slate-900 ml-1">
-                      {product.rating.toFixed(1)}/5 based on {product.reviewCount}+ Verified Buyers
-                    </span>
-                  </div>
-                  <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900">
-                    Verified Buyer Reviews
-                  </h2>
+          {/* Verified Google Drive Delivery Proof OR Inside The eBook Sample Pages Preview */}
+          <DriveProofCarousel
+            images={product.driveProofImages}
+            productTitle={product.title}
+            isEbook={isEbook}
+            ebookPages={product.ebookPages}
+            ebookLanguage={product.ebookLanguage}
+          />
+
+          {/* 6) VERIFIED INDIAN BUYER REVIEWS SECTION PLACED CLEANLY AT THE BOTTOM BELOW PRODUCT DETAILS */}
+          <section className="border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 bg-white space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
+              <div>
+                <div className="flex items-center gap-1.5 text-amber-500 mb-1">
+                  {Array.from({ length: 5 }).map((_, idx) => (
+                    <Star
+                      key={idx}
+                      className="w-4 h-4 fill-amber-400 text-amber-400"
+                    />
+                  ))}
+                  <span className="text-xs sm:text-sm font-extrabold text-[#0F172A] ml-1 font-mono-tabular">
+                    {product.rating.toFixed(1)}/5 based on {product.reviewCount}+ Verified Buyers
+                  </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl self-start sm:self-auto">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>100% Verified Indian Buyers</span>
-                </span>
+                <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F172A]">
+                  Verified Indian Buyer Reviews
+                </h2>
               </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#059669] bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl self-start sm:self-auto">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#059669]" />
+                <span>100% Verified Indian Buyers</span>
+              </span>
+            </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {parsedReviews.map((rev, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/90 space-y-2 flex flex-col justify-between"
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs sm:text-sm font-bold text-slate-900">
-                          {rev.name}
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                          <span>Verified Purchase</span>
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-0.5 text-amber-400">
-                        {Array.from({ length: 5 }).map((_, starIdx) => (
-                          <Star
-                            key={starIdx}
-                            className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
-                          />
-                        ))}
-                        <span className="text-[11px] font-mono-tabular font-bold text-amber-700 ml-1">
-                          {rev.rating.toFixed(1)}
-                        </span>
-                      </div>
-
-                      <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
-                        “{rev.comment}”
-                      </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {parsedReviews.map((rev, idx) => (
+                <div
+                  key={idx}
+                  className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2 flex flex-col justify-between"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs sm:text-sm font-bold text-[#0F172A]">
+                        {rev.name}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#059669]">
+                        <CheckCircle2 className="w-3 h-3 text-[#059669] shrink-0" />
+                        <span>Verified Purchase</span>
+                      </span>
                     </div>
 
-                    <p className="text-[11px] text-slate-400 pt-1">
-                      {rev.locationOrTag}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Right 5 Columns: Sticky High-Conversion Purchase Module + Order Bump Add-Ons */}
-          <div className="lg:col-span-5 lg:sticky lg:top-20">
-            <div className="border-2 border-slate-900 rounded-2xl p-5 sm:p-6 bg-white shadow-md">
-              {/* Quality / eBook Badges · Rating · Stock Scarcity Line */}
-              <div className="flex items-center justify-between flex-wrap gap-2 text-xs mb-3">
-                <div className="flex items-center flex-wrap gap-1.5">
-                  <span className="font-bold text-rose-600">
-                    {isEbook ? 'PDF E-BOOK' : product.qualityBadge}
-                  </span>
-                  {isEbook && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-bold text-slate-800">
-                        {product.ebookPages || '35+ Pages'}
+                    <div className="flex items-center gap-0.5 text-amber-400">
+                      {Array.from({ length: 5 }).map((_, starIdx) => (
+                        <Star
+                          key={starIdx}
+                          className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
+                        />
+                      ))}
+                      <span className="text-[11px] font-mono-tabular font-bold text-slate-700 ml-1">
+                        {rev.rating.toFixed(1)}
                       </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-semibold text-emerald-700">
-                        {product.ebookLanguage || 'Hinglish'}
-                      </span>
-                    </>
-                  )}
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1 font-bold text-amber-600 font-mono-tabular">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    {product.rating.toFixed(1)} ({product.reviewCount})
-                  </span>
-                </div>
-                <span className="font-mono-tabular font-bold text-emerald-700">
-                  ● Only {product.stockLeft}/{product.stockTotal} Left
-                </span>
-              </div>
+                    </div>
 
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight leading-snug mb-2">
-                {product.title}
-              </h1>
-
-              {/* Overall Star Rating Summary Pill under Title */}
-              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50/90 border border-amber-200/80 px-3 py-1.5 rounded-xl mb-3">
-                <span>★★★★★</span>
-                <span>
-                  {product.rating.toFixed(1)}/5 based on {product.reviewCount}+ Verified Buyers
-                </span>
-              </div>
-
-              {/* Dedicated eBook Info Badges Strip when Category is eBooks & Guides */}
-              {isEbook && (
-                <div className="flex flex-wrap items-center gap-1.5 mb-4">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-slate-900 text-white px-2.5 py-1 rounded-lg">
-                    <BookOpen className="w-3 h-3 text-rose-400" />
-                    <span>PDF E-BOOK</span>
-                  </span>
-                  <span className="text-[11px] font-bold bg-slate-100 text-slate-800 px-2.5 py-1 rounded-lg">
-                    {product.ebookPages || '35+ Pages'}
-                  </span>
-                  <span className="text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg">
-                    {product.ebookLanguage || 'Hinglish / Hindi / English'}
-                  </span>
-                  <span className="text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg">
-                    Instant PDF Download
-                  </span>
-                </div>
-              )}
-
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-5">
-                {product.shortDescription}
-              </p>
-
-              {/* Dynamic INR Pricing Block */}
-              <div className="p-4 rounded-2xl bg-slate-900 text-white mb-5 shadow-xs">
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">
-                    Special Flash Deal Price
-                  </span>
-                  <span className="bg-rose-600 text-white text-xs font-extrabold font-mono-tabular px-2.5 py-0.5 rounded-md">
-                    SAVE {finalDiscountPercent}%
-                  </span>
-                </div>
-                <div className="flex items-baseline gap-3 font-mono-tabular">
-                  <span className="text-3xl font-extrabold text-white">
-                    {formatINR(finalTotalPrice)}
-                  </span>
-                  {finalOriginalPrice > finalTotalPrice && (
-                    <span className="text-sm text-slate-400 line-through">
-                      MRP {formatINR(finalOriginalPrice)}
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs font-semibold text-emerald-400 mt-1 font-mono-tabular">
-                  You Save {formatINR(finalTotalSavings)} Today ·{' '}
-                  {isEbook ? 'Instant PDF Download' : 'Instant Google Drive Link'}
-                </p>
-              </div>
-
-              {/* CHECKOUT ORDER BUMPS (SMART BUNDLE ADD-ONS) — Clickable to include OR open directly */}
-              {orderBumpBundles.length > 0 && (
-                <div className="mb-5 p-4 rounded-2xl border-2 border-dashed border-rose-300 bg-rose-50/50 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-extrabold text-rose-950 uppercase tracking-tight">
-                      ⚡ Exclusive Checkout Add-Ons (Tap box to include)
+                    <p className="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed">
+                      “{rev.comment}”
                     </p>
                   </div>
 
-                  <div className="space-y-2.5">
-                    {orderBumpBundles.map((bump) => {
-                      const isChecked = selectedBumpIds.includes(bump.id);
-                      const bumpPrice = bump.orderBumpPrice || bump.price;
-                      const bumpIsEbook = isEbookCategory(bump.category);
-                      return (
-                        <div
-                          key={bump.id}
-                          className={`p-3 rounded-xl border transition-colors ${
-                            isChecked
-                              ? 'border-rose-600 bg-white shadow-2xs'
-                              : 'border-slate-200 bg-white/95 hover:border-rose-300'
-                          }`}
-                        >
-                          <div className="flex items-start gap-3">
-                            <input
-                              type="checkbox"
-                              id={`bump-${bump.id}`}
-                              checked={isChecked}
-                              onChange={() => toggleOrderBump(bump.id)}
-                              className="mt-1 w-4 h-4 accent-rose-600 rounded shrink-0 cursor-pointer"
-                            />
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between gap-2">
-                                <label
-                                  htmlFor={`bump-${bump.id}`}
-                                  className="text-xs font-extrabold text-rose-600 font-mono-tabular cursor-pointer"
-                                >
-                                  +{formatINRShort(bumpPrice)} Only
-                                </label>
-                                <span className="text-[11px] font-mono-tabular text-slate-400 line-through">
-                                  MRP {formatINRShort(bump.originalPrice)}
-                                </span>
-                              </div>
-                              <label
-                                htmlFor={`bump-${bump.id}`}
-                                className="block text-xs font-bold text-slate-900 line-clamp-1 mt-0.5 cursor-pointer"
-                              >
-                                {bump.title}
-                              </label>
-                              <div className="flex items-center justify-between gap-2 mt-1">
-                                <span className="text-[11px] text-emerald-700 font-medium truncate">
-                                  {bumpIsEbook
-                                    ? `PDF eBook (${bump.ebookPages || '35+ Pages'})`
-                                    : `${bump.qualityBadge} · Instant Add-On`}
-                                </span>
-                                <div className="flex items-center gap-2 shrink-0">
-                                  <Link
-                                    to={`/product/${bump.slug}`}
-                                    className="text-[11px] font-bold text-slate-600 hover:text-rose-600 underline"
-                                  >
-                                    View Page
-                                  </Link>
-                                  <a
-                                    href={bump.checkoutUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={() => trackCheckoutClick(bump)}
-                                    className="text-[11px] font-bold text-rose-600 hover:underline inline-flex items-center gap-0.5"
-                                  >
-                                    <span>Buy Single</span>
-                                    <ExternalLink className="w-2.5 h-2.5" />
-                                  </a>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <p className="text-[11px] text-slate-400 pt-1">
+                    {rev.locationOrTag}
+                  </p>
                 </div>
-              )}
-
-              {/* Primary Crimson Red Buy Now Button (Direct CredibleEarning Redirect + Periodic 4s Shimmer) + Add to Cart Button */}
-              <div className="space-y-2.5 mb-5">
-                <a
-                  href={directCredibleEarningUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackCheckoutClick(product, finalTotalPrice)}
-                  className="nova-shimmer-btn w-full min-h-[52px] px-6 py-3.5 rounded-xl bg-rose-600 text-white text-base font-extrabold hover:bg-rose-700 active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-md shadow-rose-600/20"
-                >
-                  <Zap className="w-5 h-5 fill-white" />
-                  <span>
-                    Buy Now — {formatINRShort(finalTotalPrice)}
-                    {selectedBumpProducts.length > 0
-                      ? ` (Combo +${selectedBumpProducts.length})`
-                      : ''}
-                  </span>
-                </a>
-
-                <button
-                  type="button"
-                  onClick={handleAddBundleAndBumpsToCart}
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 text-xs font-bold hover:bg-slate-100 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <ShoppingCart className="w-4 h-4 text-rose-600" />
-                  <span>Add to Cart ({formatINRShort(finalTotalPrice)})</span>
-                </button>
-              </div>
-
-              {/* High-Conversion Trust List */}
-              <div className="grid grid-cols-2 gap-2 text-[11px] font-semibold text-slate-700 pb-5 mb-5 border-b border-slate-200">
-                <div className="flex items-center gap-1.5">
-                  <FolderCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>
-                    {isEbook ? 'Instant PDF Download' : 'Instant Drive Access'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Safe UPI Pay (GPay/PhonePe)</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>
-                    {isEbook
-                      ? `${product.ebookPages || '35+ Pages'} (${
-                          product.ebookLanguage || 'Hinglish'
-                        })`
-                      : 'Lifetime Google Drive Pack'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span>Resell & Keep 100% Profit</span>
-                </div>
-              </div>
-
-              {/* Included Deliverables List */}
-              <div>
-                <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-wide mb-3">
-                  {isEbook
-                    ? 'Included inside your PDF eBook download:'
-                    : 'Included inside your Google Drive link:'}
-                </h2>
-                <ul className="space-y-2">
-                  {product.features.map((feat, index) => (
-                    <li
-                      key={index}
-                      className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700"
-                    >
-                      <Check className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Subtle Original Creator Credit Box also visible in purchase card on mobile/desktop if present */}
-              {hasOriginalCredit && (
-                <div className="mt-5 pt-4 border-t border-slate-200">
-                  <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                    <span className="truncate">
-                      ✨ Curated & Licensed Digital Asset | Original Credit:{' '}
-                      <strong className="text-slate-800">
-                        {product.originalCredit}
-                      </strong>
-                    </span>
-                  </div>
-                </div>
-              )}
+              ))}
             </div>
-          </div>
+          </section>
         </div>
 
-        {/* "You May Also Like" 2-Column Grid (Mobile 2-col, Desktop 4-col) */}
+        {/* "You May Also Like" Grid Below Verified Reviews */}
         {recommendedBundles.length > 0 && (
-          <section className="mt-14 pt-10 border-t border-slate-200">
+          <section className="mt-12 pt-10 border-t border-[#E2E8F0]">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <p className="text-xs font-bold text-rose-600 mb-1">
+                <p className="text-xs font-bold text-[#E11D48] mb-1">
                   Creator Combo Deals & Guides
                 </p>
-                <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900">
+                <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#0F172A]">
                   You May Also Like
                 </h2>
               </div>
               <Link
                 to="/catalog"
-                className="text-xs font-bold text-rose-600 hover:text-rose-700"
+                className="text-xs font-bold text-[#E11D48] hover:underline"
               >
                 View All Products →
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
               {recommendedBundles.map((rel) => (
                 <ProductCard key={rel.id} product={rel} compact />
               ))}
@@ -860,36 +787,22 @@ export function ProductDetailPage() {
         )}
       </div>
 
-      {/* Floating Green WhatsApp Support Button with Gentle Bob & Soft Green Pulse Ring above Sticky Bar */}
-      <div className="fixed bottom-23 right-4 z-40 animate-nova-whatsapp-bob">
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Chat on WhatsApp for instant support"
-          className="nova-whatsapp-pulse-ring min-h-[46px] px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold shadow-lg hover:bg-emerald-700 transition-transform active:scale-95 inline-flex items-center gap-2"
-        >
-          <MessageCircle className="w-4 h-4 fill-white" />
-          <span>WhatsApp Help</span>
-        </a>
-      </div>
-
-      {/* Sleek Sticky Bottom Buy Bar (Zero mobile backdrop-blur lag, crisp luxury border & periodic 4s shimmer sweep) */}
-      <div className="fixed bottom-3 left-3 right-3 z-40 pointer-events-none">
-        <div className="pointer-events-auto max-w-4xl mx-auto bg-white/98 border-2 border-slate-900/90 rounded-full px-4 sm:px-6 py-2.5 shadow-2xl flex items-center justify-between gap-3">
-          <div className="pl-1 min-w-0">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 truncate">
+      {/* Crisp Sticky Bottom Buy Bar (Clean White Surface, 1px #E2E8F0 Border, Zero Lag) */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#E2E8F0] px-4 py-2.5">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#059669] truncate">
               <span>
-                ● Only {product.stockLeft} Left of {product.stockTotal}
+                Only {stockLeftSafe} Left · Instant Delivery
               </span>
               {selectedBumpProducts.length > 0 && (
-                <span className="text-rose-600">
+                <span className="text-[#E11D48]">
                   · +{selectedBumpProducts.length} Add-On
                 </span>
               )}
             </div>
             <div className="flex items-baseline gap-2 font-mono-tabular">
-              <span className="text-lg sm:text-xl font-extrabold text-slate-950">
+              <span className="text-lg sm:text-xl font-extrabold text-[#0F172A]">
                 {formatINRShort(finalTotalPrice)}
               </span>
               {finalOriginalPrice > finalTotalPrice && (
@@ -897,7 +810,7 @@ export function ProductDetailPage() {
                   {formatINRShort(finalOriginalPrice)}
                 </span>
               )}
-              <span className="text-[11px] font-bold text-rose-600">
+              <span className="text-[11px] font-bold text-[#E11D48]">
                 (-{finalDiscountPercent}% OFF)
               </span>
             </div>
@@ -908,10 +821,10 @@ export function ProductDetailPage() {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackCheckoutClick(product, finalTotalPrice)}
-            className="nova-shimmer-btn min-h-[46px] px-5 sm:px-7 py-2.5 rounded-full bg-rose-600 text-white text-sm font-extrabold hover:bg-rose-700 transition-transform active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-md shadow-rose-600/25 shrink-0"
+            className="min-h-[46px] px-5 sm:px-7 py-2.5 rounded-xl bg-[#E11D48] text-white text-sm font-extrabold hover:bg-rose-700 transition-colors duration-150 inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Zap className="w-4 h-4 fill-white" />
-            <span>⚡ Buy Now — {formatINRShort(finalTotalPrice)}</span>
+            <span>Buy Now — {formatINRShort(finalTotalPrice)}</span>
           </a>
         </div>
       </div>

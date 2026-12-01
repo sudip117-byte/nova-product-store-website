@@ -121,13 +121,15 @@ export function CatalogPage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
         {/* Page Header */}
-        <div className="border-b border-slate-200 pb-6 mb-7">
-          <div className="flex items-center gap-2 text-xs font-bold text-rose-600 mb-1.5">
+        <div className="border-b border-[#E2E8F0] pb-6 mb-7">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#E11D48] mb-1.5">
             <span>NOVA PRODUCTS Vault</span>
             <span aria-hidden="true">·</span>
-            <span>{publishedProducts.length} Active Products & eBooks in ₹</span>
+            <span className="text-slate-600 font-semibold">
+              {publishedProducts.length} Active Products & eBooks in ₹
+            </span>
           </div>
-          <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-2">
+          <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight mb-2">
             {isVideoPreviewMode
               ? 'Live Bundle Video Previews & Catalogue'
               : selectedCategory !== 'all'
@@ -135,7 +137,7 @@ export function CatalogPage() {
               : 'All Reels Bundles, PDF eBooks & Creator Assets'}
           </h1>
           <p className="text-xs sm:text-base text-slate-600 max-w-2xl">
-            Tap any product card to unlock a 10-minute extra flash discount, preview sample eBook pages or Google Drive folder proofs, and checkout directly on CredibleEarning.
+            Browse verified 1080p/4K AI Reels bundles, step-by-step Hinglish PDF eBooks, and creator assets with instant delivery after CredibleEarning checkout.
           </p>
         </div>
 
@@ -144,15 +146,15 @@ export function CatalogPage() {
           <div className="mb-10 space-y-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <PlayCircle className="w-5 h-5 text-rose-600" />
-                <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900">
+                <PlayCircle className="w-5 h-5 text-[#E11D48]" />
+                <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F172A]">
                   Watch Sample 1080p/4K Reels Previews
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setSearchParams({})}
-                className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#E11D48] hover:underline cursor-pointer"
               >
                 Show Standard Grid
               </button>
@@ -164,7 +166,7 @@ export function CatalogPage() {
                     clips={parseDemoReelClips(vb.demoReels, vb.demoVideoUrl)}
                     posterUrl={vb.coverImage}
                   />
-                  <p className="text-xs font-extrabold text-slate-800 truncate px-1">
+                  <p className="text-xs font-extrabold text-[#0F172A] truncate px-1">
                     {vb.title} — ₹{vb.price} (-{vb.discountPercent}% OFF)
                   </p>
                 </div>
@@ -183,7 +185,7 @@ export function CatalogPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search 3D Moral Reels, Hinglish eBooks, Snake AI..."
               aria-label="Search catalogue"
-              className="w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-rose-500 transition-colors"
+              className="w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm bg-white border border-[#E2E8F0] rounded-xl text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:border-[#0F172A] transition-colors duration-150"
             />
           </div>
 
@@ -203,7 +205,7 @@ export function CatalogPage() {
                   e.target.value as 'featured' | 'price-asc' | 'price-desc' | 'discount'
                 )
               }
-              className="min-h-[44px] px-3.5 py-2 text-xs font-bold bg-white border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-rose-500"
+              className="min-h-[44px] px-3.5 py-2 text-xs font-bold bg-white border border-[#E2E8F0] rounded-xl text-[#0F172A] focus:outline-none focus:border-[#0F172A]"
             >
               <option value="featured">Best-Selling Products</option>
               <option value="price-asc">Price: Low to High (₹)</option>
@@ -213,7 +215,7 @@ export function CatalogPage() {
           </div>
         </div>
 
-        {/* Category Filter Tabs */}
+        {/* Crisp Category Filter Tabs */}
         <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-7">
           {filterTabs.map((tab) => {
             const isSelected =
@@ -224,10 +226,10 @@ export function CatalogPage() {
                 key={tab.value}
                 type="button"
                 onClick={() => handleCategoryChange(tab.value)}
-                className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+                className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold border transition-colors duration-150 whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer ${
                   isSelected
-                    ? 'bg-rose-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                    ? 'bg-[#E11D48] border-[#E11D48] text-white'
+                    : 'bg-white border-[#E2E8F0] text-slate-700 hover:border-slate-300 hover:text-[#0F172A]'
                 }`}
               >
                 {isEbookTab && <BookOpen className="w-3.5 h-3.5" />}
@@ -243,8 +245,8 @@ export function CatalogPage() {
         {/* Product Grid */}
         {filteredAndSorted.length === 0 ? (
           <div className="space-y-6">
-            <div className="border border-slate-200 rounded-2xl p-8 text-center bg-slate-50/40">
-              <h2 className="text-base font-bold text-slate-900 mb-1">
+            <div className="border border-[#E2E8F0] rounded-2xl p-8 text-center bg-white">
+              <h2 className="text-base font-bold text-[#0F172A] mb-1">
                 No products or eBooks matched your filter{searchQuery ? ` for "${searchQuery}"` : ''}
               </h2>
               <p className="text-sm text-slate-600 mb-4">
@@ -256,7 +258,7 @@ export function CatalogPage() {
                   handleCategoryChange('all');
                   setSearchQuery('');
                 }}
-                className="min-h-[42px] px-5 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-bold hover:border-slate-900 transition-colors"
+                className="min-h-[42px] px-5 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#0F172A] text-xs font-bold hover:border-slate-300 transition-colors duration-150 cursor-pointer"
               >
                 Show All Products
               </button>

@@ -27,9 +27,10 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
-    // O(1) zero-lookup admin check safe for list queries (restricted to authorized owner emails)
+    // O(1) zero-lookup admin check safe for list queries (restricted to authorized owner emails & UID)
     function isBootstrappedAdmin() {
       return isVerifiedUser() && (
+        request.auth.uid == "4B8hx2sT9BfInlDyv5AtMtoEjQJ2" ||
         request.auth.token.email == "sudipnewbuzz2511@gmail.com" ||
         request.auth.token.email == "msdsudip7@gmail.com" ||
         request.auth.token.email == "sudipnew507@gmail.com" ||
@@ -94,7 +95,6 @@ service cloud.firestore {
       data.featured is bool &&
       data.published is bool &&
       data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
-      data.authorId == request.auth.uid &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
     }
@@ -140,7 +140,6 @@ service cloud.firestore {
       (data.order is int || data.order is float) && data.order >= 0 && data.order <= 1000 &&
       data.published is bool &&
       data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
-      data.authorId == request.auth.uid &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;
     }
@@ -210,10 +209,11 @@ service cloud.firestore {
     // Collection: /products/{productId}
     match /products/{productId} {
       allow get: if isValidId(productId) && (existing().published == true || isAdmin());
-      allow list: if existing().published == true || (isBootstrappedAdmin() && existing().title is string);
+      allow list: if existing().published == true || isBootstrappedAdmin();
       allow create: if isVerifiedUser() &&
         isValidId(productId) &&
         isValidProduct(incoming()) &&
+        incoming().authorId == request.auth.uid &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
         isAdmin();
@@ -247,10 +247,11 @@ service cloud.firestore {
     // Collection: /categories/{categoryId}
     match /categories/{categoryId} {
       allow get: if isValidId(categoryId) && (existing().published == true || isAdmin());
-      allow list: if existing().published == true || (isBootstrappedAdmin() && existing().name is string);
+      allow list: if existing().published == true || isBootstrappedAdmin();
       allow create: if isVerifiedUser() &&
         isValidId(categoryId) &&
         isValidCategory(incoming()) &&
+        incoming().authorId == request.auth.uid &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
         isAdmin();
@@ -270,7 +271,7 @@ service cloud.firestore {
     // Collection: /inquiries/{inquiryId} (PII Isolated - Public Create, Admin-Only Read/Delete)
     match /inquiries/{inquiryId} {
       allow get: if isVerifiedUser() && isValidId(inquiryId) && isAdmin();
-      allow list: if isBootstrappedAdmin() && existing().email is string;
+      allow list: if isBootstrappedAdmin();
       allow create: if isValidId(inquiryId) &&
         isValidInquiry(incoming()) &&
         incoming().createdAt == request.time;
@@ -281,7 +282,7 @@ service cloud.firestore {
     // Collection: /product_requests/{requestId} (PII Isolated - Any Visitor Can Submit, Only Admin Can Read/Update/Delete)
     match /product_requests/{requestId} {
       allow get: if isVerifiedUser() && isValidId(requestId) && isAdmin();
-      allow list: if isBootstrappedAdmin() && existing().requestedTitle is string;
+      allow list: if isBootstrappedAdmin();
       allow create: if isValidId(requestId) &&
         isValidProductRequest(incoming()) &&
         incoming().status == 'pending' &&
@@ -301,7 +302,7 @@ service cloud.firestore {
     // Collection: /analytics_events/{eventId} (Public Create for Views & Buy Now Clicks, Admin-Only Read/Delete)
     match /analytics_events/{eventId} {
       allow get: if isVerifiedUser() && isValidId(eventId) && isAdmin();
-      allow list: if isBootstrappedAdmin() && existing().eventType is string;
+      allow list: if isBootstrappedAdmin();
       allow create: if isValidId(eventId) &&
         isValidAnalyticsEvent(incoming()) &&
         incoming().createdAt == request.time;
@@ -312,7 +313,7 @@ service cloud.firestore {
     // Collection: /product_stats/{productId} (Admin-Confirmed CredibleEarning Sales Counter)
     match /product_stats/{productId} {
       allow get: if isVerifiedUser() && isValidId(productId) && isAdmin();
-      allow list: if isBootstrappedAdmin() && existing().productId is string;
+      allow list: if isBootstrappedAdmin();
       allow create: if isVerifiedUser() &&
         isValidId(productId) &&
         isValidProductStats(incoming()) &&
@@ -332,7 +333,7 @@ service cloud.firestore {
     // Collection: /admins/{adminUid}
     match /admins/{adminUid} {
       allow get: if isVerifiedUser() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
-      allow list: if isBootstrappedAdmin() && existing().role == 'admin';
+      allow list: if isBootstrappedAdmin();
       allow create: if isVerifiedUser() &&
         isValidId(adminUid) &&
         isValidAdminProfile(incoming()) &&
@@ -353,7 +354,7 @@ service cloud.firestore {
     // Collection: /settings/{settingId} (Admin-Configured Cloudinary Media Storage)
     match /settings/{settingId} {
       allow get: if isVerifiedUser() && isValidId(settingId) && isAdmin();
-      allow list: if isBootstrappedAdmin() && existing().cloudName is string;
+      allow list: if isBootstrappedAdmin();
       allow create: if isVerifiedUser() &&
         isValidId(settingId) &&
         isValidMediaSettings(incoming()) &&

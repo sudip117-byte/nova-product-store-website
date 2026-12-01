@@ -13,7 +13,7 @@ export function ProductImage({
   src,
   alt,
   category = 'Digital Asset',
-  className = 'w-full h-full object-cover',
+  className = 'w-full h-auto object-contain block rounded-2xl',
   priority = false,
 }: ProductImageProps) {
   const [hasError, setHasError] = useState(false);
@@ -25,13 +25,13 @@ export function ProductImage({
   if (!src || hasError) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-sky-50 via-slate-50 to-sky-100/70 text-slate-700 p-6 text-center select-none ${className}`}
+        className={`flex flex-col items-center justify-center bg-slate-100 text-slate-700 py-12 px-6 text-center select-none rounded-2xl border border-slate-200 ${className}`}
       >
-        <div className="w-12 h-12 rounded-2xl bg-white border border-sky-200/80 shadow-xs flex items-center justify-center text-sky-600 mb-3">
-          <Layers className="w-6 h-6" />
+        <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700 mb-2.5">
+          <Layers className="w-5 h-5" />
         </div>
-        <span className="text-xs font-medium text-sky-700 mb-1">{category}</span>
-        <span className="text-sm font-semibold text-slate-900 line-clamp-2 max-w-[220px]">
+        <span className="text-xs font-semibold text-slate-500 mb-1">{category}</span>
+        <span className="text-sm font-bold text-slate-900 line-clamp-2 max-w-[240px]">
           {alt}
         </span>
       </div>
@@ -135,11 +135,11 @@ function VerticalReelPlayerCard({
   };
 
   return (
-    <div className="rounded-2xl overflow-hidden bg-[#152244] border border-white/12 shadow-lg flex flex-col transition-transform duration-200">
+    <div className="rounded-2xl overflow-hidden bg-[#152244] border border-white/12 flex flex-col">
       {/* 9:16 Vertical Video Container */}
-      <div className="relative w-full aspect-9/16 bg-slate-950 overflow-hidden group">
+      <div className="relative w-full aspect-9/16 bg-slate-950 overflow-hidden">
         {/* Top-left yellow circular badge (01, 02) */}
-        <div className="absolute top-3 left-3 z-20 w-8 h-8 rounded-full bg-[#F59E0B] text-slate-950 font-mono-tabular text-xs font-extrabold flex items-center justify-center shadow-md pointer-events-none">
+        <div className="absolute top-3 left-3 z-20 w-8 h-8 rounded-full bg-[#F59E0B] text-slate-950 font-mono-tabular text-xs font-extrabold flex items-center justify-center shadow-sm pointer-events-none">
           {badgeNumber}
         </div>
 
@@ -201,9 +201,9 @@ function VerticalReelPlayerCard({
                 type="button"
                 onClick={handleOverlayPlayClick}
                 aria-label={`Play ${clip.title || `Demo video ${index + 1}`}`}
-                className="absolute inset-0 z-10 flex items-center justify-center bg-slate-950/30 hover:bg-slate-950/40 transition-opacity duration-200 cursor-pointer"
+                className="absolute inset-0 z-10 flex items-center justify-center bg-slate-950/30 hover:bg-slate-950/40 transition-colors duration-150 cursor-pointer"
               >
-                <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white text-slate-950 shadow-xl flex items-center justify-center transform group-hover:scale-105 transition-transform duration-200">
+                <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white text-slate-950 shadow-md flex items-center justify-center">
                   <Play className="w-5 h-5 sm:w-6 sm:h-6 fill-slate-950 text-slate-950 ml-0.5" />
                 </span>
               </button>
@@ -245,25 +245,21 @@ export function RealProductPreviewsSection({
   return (
     <section
       aria-label="Real Product Previews"
-      className="rounded-3xl p-5 sm:p-7 bg-gradient-to-b from-[#0B132B] to-[#111C3A] text-white border border-slate-800/90 shadow-xl space-y-5"
+      className="rounded-2xl p-5 sm:p-7 bg-[#0F172A] text-white border border-slate-800 space-y-5"
     >
-      <div className="space-y-2">
-        {/* Top yellow pill badge */}
-        <div className="inline-flex items-center px-3.5 py-1 rounded-full bg-[#F59E0B] text-slate-950 text-[11px] font-extrabold tracking-wider uppercase shadow-2xs">
+      <div className="space-y-1.5">
+        <div className="inline-flex items-center px-3 py-1 rounded-full bg-[#F59E0B] text-slate-950 text-[11px] font-extrabold tracking-wider uppercase">
           REAL PRODUCT PREVIEWS
         </div>
 
-        {/* Bold white heading */}
-        <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+        <h2 className="font-display text-xl sm:text-2xl font-extrabold text-white tracking-tight">
           See the reels before you buy
         </h2>
 
-        {/* Subtitle */}
         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
           Play the supplied samples to review the vertical format, animation style, and pacing.
         </p>
 
-        {/* Info line */}
         <p className="text-xs font-semibold text-amber-300/95 pt-0.5">
           2 demo clips · Play with sound · Expand to full screen
         </p>

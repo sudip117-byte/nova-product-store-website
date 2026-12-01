@@ -15,6 +15,7 @@ import {
   updateDoc,
   deleteDoc,
   serverTimestamp,
+  getDoc,
   getDocs,
 } from 'firebase/firestore';
 import {
@@ -1170,7 +1171,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (auth.currentUser && isFirebaseAdmin) {
       const docRef = doc(db, 'products', productId);
       try {
-        if (existingId && existingProduct) {
+        const docSnap = existingId ? await getDoc(docRef) : null;
+        if (docSnap && docSnap.exists()) {
           const { authorId: _ignoredAuthor, ...updateFields } = sanitized;
           await updateDoc(docRef, {
             ...updateFields,
@@ -1272,7 +1274,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (auth.currentUser && isFirebaseAdmin) {
       const catRef = doc(db, 'categories', categoryId);
       try {
-        if (existingId) {
+        const catSnap = existingId ? await getDoc(catRef) : null;
+        if (catSnap && catSnap.exists()) {
           await updateDoc(catRef, {
             name: nextCat.name,
             slug: nextCat.slug,

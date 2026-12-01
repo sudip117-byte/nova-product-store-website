@@ -7,7 +7,6 @@ import {
   FolderCheck,
   Award,
   CheckCircle2,
-  Flame,
   Star,
   BookOpen,
   Sparkles,
@@ -111,24 +110,24 @@ export function HomePage() {
       />
 
       {/* Top Slim Promotional Strip */}
-      <div className="bg-slate-950 text-white px-4 py-2 text-center text-xs font-bold border-b border-slate-800">
-        <span className="text-rose-400">🔥 FLASH SALE LIVE:</span> Up to 76% OFF All AI Reels, PDF eBooks & Creator Bundles · Instant Delivery · Direct CredibleEarning Checkout
+      <div className="bg-[#0F172A] text-white px-4 py-2 text-center text-xs font-semibold border-b border-slate-800">
+        <span className="text-rose-400 font-bold">Flash Offer Live:</span> Up to 76% OFF All AI Reels, PDF eBooks & Creator Bundles · Instant Delivery · Direct CredibleEarning Checkout
       </div>
 
       {/* Section 1: High-Converting Indian Storefront Hero */}
-      <section className="border-b border-slate-200 bg-gradient-to-b from-rose-50/40 via-white to-white">
+      <section className="border-b border-[#E2E8F0] bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             {/* Left Copy Column */}
             <div className="lg:col-span-6 flex flex-col justify-center">
-              <div className="flex items-center flex-wrap gap-2 text-xs font-bold text-emerald-700 mb-3">
+              <div className="flex items-center flex-wrap gap-2 text-xs font-bold text-[#059669] mb-3">
                 <span>India’s #1 Viral Reels, eBooks & Digital Vault</span>
                 <span aria-hidden="true">·</span>
                 <span>★ 4.9/5 Verified Creator Rating</span>
               </div>
 
               <h1
-                className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.12] mb-4"
+                className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F172A] tracking-tight leading-[1.12] mb-4"
                 style={{ textWrap: 'balance' }}
               >
                 Launch viral channels & master digital products for 100% profit.
@@ -136,14 +135,14 @@ export function HomePage() {
 
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-6 max-w-xl">
                 Get ready-to-upload 3D Cartoon Moral Story Reels, Hinglish Creator PDF eBooks, Snake Ulti Duniya AI Reels, and Reseller Vaults starting at just{' '}
-                <strong className="text-slate-900 font-mono-tabular">₹49</strong> with instant Google Drive & PDF download access.
+                <strong className="text-[#0F172A] font-mono-tabular">₹49</strong> with instant Google Drive & PDF download access.
               </p>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-7">
                 {featuredPrimary ? (
                   <Link
                     to={`/product/${featuredPrimary.slug}`}
-                    className="min-h-[50px] px-6 py-3 rounded-xl bg-rose-600 text-white text-sm font-extrabold hover:bg-rose-700 transition-colors inline-flex items-center justify-center gap-2 shadow-md shadow-rose-600/20"
+                    className="min-h-[50px] px-6 py-3 rounded-xl bg-[#E11D48] text-white text-sm font-extrabold hover:bg-rose-700 transition-colors duration-150 inline-flex items-center justify-center gap-2"
                   >
                     <Zap className="w-4 h-4 fill-white" />
                     <span>
@@ -159,76 +158,94 @@ export function HomePage() {
                     const el = document.getElementById('featured-catalog');
                     el?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="min-h-[50px] px-5 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-bold hover:border-slate-900 transition-colors inline-flex items-center justify-center gap-2"
+                  className="min-h-[50px] px-5 py-3 rounded-xl border border-[#E2E8F0] bg-white text-[#0F172A] text-sm font-bold hover:border-slate-300 transition-colors duration-150 inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <BookOpen className="w-4 h-4 text-rose-600" />
+                  <BookOpen className="w-4 h-4 text-[#E11D48]" />
                   <span>Explore PDF eBooks (From ₹49)</span>
                 </button>
               </div>
 
               {/* 4 High-Trust Assurances Strip */}
-              <div className="pt-5 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="flex items-center gap-1.5 font-bold text-emerald-800">
-                  <FolderCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+              <div className="pt-5 border-t border-[#E2E8F0] grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="flex items-center gap-1.5 font-bold text-[#0F172A]">
+                  <FolderCheck className="w-4 h-4 text-[#059669] shrink-0" />
                   <span>Instant Drive & PDF</span>
                 </div>
-                <div className="flex items-center gap-1.5 font-bold text-emerald-800">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="flex items-center gap-1.5 font-bold text-[#0F172A]">
+                  <ShieldCheck className="w-4 h-4 text-[#059669] shrink-0" />
                   <span>Safe UPI Pay</span>
                 </div>
-                <div className="flex items-center gap-1.5 font-bold text-slate-800">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="flex items-center gap-1.5 font-bold text-[#0F172A]">
+                  <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0" />
                   <span>Lifetime Pack</span>
                 </div>
-                <div className="flex items-center gap-1.5 font-bold text-rose-700">
-                  <Award className="w-4 h-4 text-rose-600 shrink-0" />
+                <div className="flex items-center gap-1.5 font-bold text-[#0F172A]">
+                  <Award className="w-4 h-4 text-[#E11D48] shrink-0" />
                   <span>Licensed PLR & Guides</span>
                 </div>
               </div>
             </div>
 
-            {/* Right Visual Showcase Column */}
-            <div className="lg:col-span-6 flex flex-col">
-              <div className="relative flex-1 rounded-2xl overflow-hidden border-2 border-slate-900 bg-slate-950 aspect-16/9 lg:aspect-auto">
-                <ProductImage
-                  src={featuredPrimary?.coverImage || HERO_BANNER_IMAGE}
-                  alt={featuredPrimary?.title || 'NOVA PRODUCTS Flagship Reels Bundle'}
-                  category="Best-Selling Bundle"
-                  className="w-full h-full object-cover"
-                />
+            {/* Right Visual Showcase Column: Cover Image Cleanly Above Title/Price/CTA Block (Zero Cropping, Zero Overlapping Text) */}
+            <div className="lg:col-span-6">
+              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5 space-y-4">
+                <Link
+                  to={featuredPrimary ? `/product/${featuredPrimary.slug}` : '/catalog'}
+                  className="block w-full rounded-2xl overflow-hidden bg-[#F8FAFC] border border-[#E2E8F0]"
+                >
+                  <ProductImage
+                    src={featuredPrimary?.coverImage || HERO_BANNER_IMAGE}
+                    alt={featuredPrimary?.title || 'NOVA PRODUCTS Flagship Reels Bundle'}
+                    category="Best-Selling Bundle"
+                    priority
+                    className="w-full h-auto object-contain block rounded-2xl"
+                  />
+                </Link>
+
                 {featuredPrimary && (
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/75 to-transparent p-5 sm:p-6 text-white">
-                    <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
-                      <span className="font-bold text-emerald-400">
-                        {featuredPrimary.qualityBadge} · ★ {featuredPrimary.rating.toFixed(1)} ({featuredPrimary.reviewCount})
-                      </span>
-                      <span className="bg-rose-600 text-white font-mono-tabular font-extrabold px-2.5 py-0.5 rounded-md">
+                  <div className="space-y-3 pt-1">
+                    <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
+                      <div className="flex items-center gap-1.5 text-slate-600 font-semibold">
+                        <span className="text-[#059669] font-bold">
+                          {featuredPrimary.qualityBadge}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 font-bold text-[#0F172A] font-mono-tabular">
+                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                          {featuredPrimary.rating.toFixed(1)} ({featuredPrimary.reviewCount})
+                        </span>
+                      </div>
+                      <span className="text-xs font-extrabold font-mono-tabular text-[#E11D48]">
                         -{featuredPrimary.discountPercent}% OFF
                       </span>
                     </div>
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <h2 className="text-base sm:text-lg font-extrabold text-white line-clamp-1">
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#E2E8F0]">
+                      <div className="min-w-0">
+                        <Link
+                          to={`/product/${featuredPrimary.slug}`}
+                          className="text-base sm:text-lg font-extrabold text-[#0F172A] hover:text-[#E11D48] transition-colors duration-150 line-clamp-1"
+                        >
                           {featuredPrimary.title}
-                        </h2>
-                        <div className="flex items-baseline gap-2 font-mono-tabular mt-0.5">
-                          <span className="text-lg font-extrabold text-emerald-400">
+                        </Link>
+                        <div className="flex items-baseline gap-2 font-mono-tabular mt-1">
+                          <span className="text-xl font-extrabold text-[#0F172A]">
                             {formatINR(featuredPrimary.price)}
                           </span>
                           <span className="text-xs text-slate-400 line-through">
                             MRP {formatINR(featuredPrimary.originalPrice)}
                           </span>
-                          <span className="text-xs text-rose-300">
-                            · Only {featuredPrimary.stockLeft} left
+                          <span className="text-xs font-semibold text-[#059669]">
+                            · {featuredPrimary.stockLeft} left
                           </span>
                         </div>
                       </div>
                       <Link
                         to={`/product/${featuredPrimary.slug}`}
-                        className="min-h-[42px] px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold hover:bg-rose-500 transition-colors inline-flex items-center justify-center gap-1 whitespace-nowrap self-start sm:self-auto"
+                        className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E11D48] text-white text-xs font-extrabold hover:bg-rose-700 transition-colors duration-150 inline-flex items-center justify-center gap-1.5 whitespace-nowrap self-start sm:self-auto shrink-0"
                       >
-                        <Flame className="w-3.5 h-3.5 fill-white" />
-                        <span>Unlock Deal</span>
+                        <Zap className="w-3.5 h-3.5 fill-white" />
+                        <span>View Bundle</span>
                       </Link>
                     </div>
                   </div>
@@ -239,17 +256,19 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Section 2: Interactive Search, Primary Category Filter Tabs (Reels Bundles, eBooks & Guides, Creator Assets) & Product Grid */}
-      <section id="featured-catalog" className="py-10 md:py-14">
+      {/* Section 2: Interactive Search, Crisp Category Filter Tabs & Product Grid */}
+      <section id="featured-catalog" className="py-10 md:py-14 bg-[#F8FAFC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-7">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold text-rose-600 mb-1.5">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#E11D48] mb-1.5">
                 <span>01. Instant Google Drive & PDF eBook Vault</span>
                 <span aria-hidden="true">·</span>
-                <span>Tap Any Product to Unlock 10-Min Extra Flash Discount</span>
+                <span className="text-slate-600 font-semibold">
+                  Verified Commercial & Resell Rights
+                </span>
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] tracking-tight">
                 Reels Bundles, PDF eBooks & Creator Assets
               </h2>
             </div>
@@ -263,12 +282,12 @@ export function HomePage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search Moral Reels, Hinglish eBook, Snake AI..."
                 aria-label="Search digital bundles and eBooks"
-                className="w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-rose-500 transition-colors"
+                className="w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm bg-white border border-[#E2E8F0] rounded-xl text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:border-[#0F172A] transition-colors duration-150"
               />
             </div>
           </div>
 
-          {/* Primary Category Filter Tabs: All Products, Reels Bundles, eBooks & Guides, Creator Assets & Templates */}
+          {/* Crisp Category Filter Tabs */}
           <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-7">
             {filterTabs.map((tab) => {
               const isSelected =
@@ -279,10 +298,10 @@ export function HomePage() {
                   key={tab.value}
                   type="button"
                   onClick={() => setSelectedCategory(tab.value)}
-                  className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+                  className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-bold border transition-colors duration-150 whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer ${
                     isSelected
-                      ? 'bg-rose-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                      ? 'bg-[#E11D48] border-[#E11D48] text-white'
+                      : 'bg-white border-[#E2E8F0] text-slate-700 hover:border-slate-300 hover:text-[#0F172A]'
                   }`}
                 >
                   {isEbookTab && <BookOpen className="w-3.5 h-3.5" />}
@@ -298,8 +317,8 @@ export function HomePage() {
           {/* Responsive Product Grid (2-col on tablet, 3-col on desktop) */}
           {filteredProducts.length === 0 ? (
             <div className="space-y-6">
-              <div className="border border-slate-200 rounded-2xl p-8 text-center bg-slate-50/50">
-                <p className="text-base font-bold text-slate-900 mb-1">
+              <div className="border border-[#E2E8F0] rounded-2xl p-8 text-center bg-white">
+                <p className="text-base font-bold text-[#0F172A] mb-1">
                   No matching digital products or eBooks found{searchQuery ? ` for "${searchQuery}"` : ''}
                 </p>
                 <p className="text-sm text-slate-600 mb-4">
@@ -311,7 +330,7 @@ export function HomePage() {
                     setSelectedCategory('all');
                     setSearchQuery('');
                   }}
-                  className="min-h-[42px] px-5 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-bold hover:border-slate-900 transition-colors"
+                  className="min-h-[42px] px-5 py-2 rounded-xl border border-[#E2E8F0] bg-white text-[#0F172A] text-xs font-bold hover:border-slate-300 transition-colors duration-150 cursor-pointer"
                 >
                   Reset Catalog Filters
                 </button>
@@ -329,7 +348,7 @@ export function HomePage() {
       </section>
 
       {/* Section 3: Verified Google Drive Delivery Proof & Buyer Reviews */}
-      <section className="py-12 md:py-16 border-t border-slate-200 bg-slate-50/60">
+      <section className="py-12 md:py-16 border-t border-[#E2E8F0] bg-[#F8FAFC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-7">
@@ -337,21 +356,21 @@ export function HomePage() {
             </div>
 
             <div className="lg:col-span-5 space-y-4">
-              <div className="border border-slate-200 rounded-2xl p-6 bg-white space-y-4">
-                <div className="flex items-center gap-2 text-xs font-bold text-emerald-700">
+              <div className="border border-[#E2E8F0] rounded-2xl p-6 bg-white space-y-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#059669]">
                   <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
                   <span>★★★★★ 4.9/5 Average Rating from Verified Indian Buyers</span>
                 </div>
-                <h3 className="font-display text-xl font-extrabold text-slate-900">
+                <h3 className="font-display text-xl font-extrabold text-[#0F172A]">
                   Verified Indian Creator Feedback
                 </h3>
 
                 <div className="space-y-3.5 text-xs sm:text-sm text-slate-700">
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900">Rohan Verma</span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="font-bold text-[#0F172A]">Rohan Verma</span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#059669]">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#059669]" />
                         Verified Purchase
                       </span>
                     </div>
@@ -365,11 +384,11 @@ export function HomePage() {
                     </p>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900">Sneha Kulkarni</span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="font-bold text-[#0F172A]">Sneha Kulkarni</span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#059669]">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#059669]" />
                         Verified Purchase
                       </span>
                     </div>
@@ -383,11 +402,11 @@ export function HomePage() {
                     </p>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900">Aman Sharma</span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="font-bold text-[#0F172A]">Aman Sharma</span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#059669]">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#059669]" />
                         Verified Purchase
                       </span>
                     </div>
@@ -408,26 +427,26 @@ export function HomePage() {
       </section>
 
       {/* Section 4: Request a Bundle / eBook Suggestion Box (Above Resell Transparency Disclaimer) */}
-      <section id="request-product" className="py-10 md:py-12 border-t border-slate-200 bg-white">
+      <section id="request-product" className="py-10 md:py-12 border-t border-[#E2E8F0] bg-[#F8FAFC]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <ProductSuggestionBox />
         </div>
       </section>
 
       {/* Section 5: Homepage Bottom Transparency & Resell Disclaimer (Just Above Footer) */}
-      <section className="py-10 border-t border-slate-200 bg-white">
+      <section className="py-10 border-t border-[#E2E8F0] bg-[#F8FAFC]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center gap-5">
-            <div className="w-11 h-11 rounded-xl bg-emerald-100/80 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center gap-5">
+            <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#059669] shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
             <div className="space-y-1.5">
               <div className="flex items-center flex-wrap gap-2">
-                <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900">
+                <h2 className="font-display text-base sm:text-lg font-extrabold text-[#0F172A]">
                   How NOVA PRODUCTS Works & Resell Transparency
                 </h2>
-                <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100/80 px-2.5 py-0.5 rounded-md">
-                  Licensed PLR & Original Creator Guides
+                <span className="text-xs font-semibold text-[#059669]">
+                  · Licensed PLR & Original Creator Guides
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
